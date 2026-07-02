@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Users — Chatty Admin{% endblock %}
+{% block content %}
+<h1>Users</h1>
+<div class="card">
+  <form method="get" action="/users" hx-get="/users" hx-target="main" hx-select="main" hx-push-url="true">
+    <input name="search" value="{{ search }}" placeholder="Search ID, username…">
+    <input type="hidden" name="sort" value="{{ sort }}">
+    <input type="hidden" name="order" value="{{ order }}">
+    <button type="submit">Search</button>
+  </form>
+</div>
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th><a href="?sort=telegram_user_id&order={% if sort == 'telegram_user_id' and order == 'asc' %}desc{% else %}asc{% endif %}&search={{ search }}">ID</a></th>
+        <th>Name</th>
+        <th>Level / Topic</th>
+        <th><a href="?sort=msgs_total&order={% if sort == 'msgs_total' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Total msgs</a></th>
+        <th><a href="?sort=msgs_7d&order={% if sort == 'msgs_7d' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Msgs 7d</a></th>
+        <th><a href="?sort=last_message_at&order={% if sort == 'last_message_at' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Last active</a></th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.telegram_user_id }}</td>
+        <td>{{ u.first_name or '' }}{% if u.username %} (@{{ u.username }}){% endif %}</td>
+        <td>{{ u.level or '—' }} / {{ u.topic or '—' }}</td>
+        <td>{{ u.msgs_total }}</td>
+        <td>{{ u.msgs_7d }}</td>
+        <td>{{ (u.last_message_at or u.last_seen_at) | format_dt }}</td>
+        <td>{% if u.ban_status != 'none' %}{{ u.ban_status }}{% else %}active{% endif %}</td>
+        <td><a class="btn" href="/users/{{ u.telegram_user_id }}">View</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p>Page {{ page }} of {{ pages }} ({{ total }} total)</p>
+</div>
+{% endblock %}

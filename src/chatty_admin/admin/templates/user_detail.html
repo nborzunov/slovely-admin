@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}User {{ user.telegram_user_id }} — Chatty Admin{% endblock %}
+{% block content %}
+<p><a href="/users">← Back to users</a></p>
+<h1>User {{ user.telegram_user_id }}</h1>
+<div class="card">
+  <p><strong>Name:</strong> {{ user.first_name or '—' }}{% if user.username %} (@{{ user.username }}){% endif %}</p>
+  <p><strong>First seen:</strong> {{ user.first_seen_at | format_dt }}</p>
+  <p><strong>Last seen:</strong> {{ user.last_seen_at | format_dt }}</p>
+  <p><strong>Last message:</strong> {{ user.last_message_at | format_dt }}</p>
+  <p><strong>Total messages:</strong> {{ total_messages }}</p>
+  <p><strong>Ban:</strong> {{ user.ban_status }}{% if user.ban_until %} until {{ user.ban_until | format_dt }}{% endif %}</p>
+  <p><strong>Admin:</strong> {{ 'yes' if user.is_admin else 'no' }}</p>
+</div>
+<div class="card">
+  <h2>Settings</h2>
+  <p>Level: {{ settings.level }} · Topic: {{ settings.topic }} · Reply: {{ settings.reply_mode }}</p>
+  <p>Voice speed: {{ settings.voice_speed }} · Corrections: {{ settings.corrections or 'auto' }}</p>
+  <p>Your language: {{ settings.ui_lang }} · Pronouns: {{ settings.pronouns or '—' }}</p>
+  <p>Explanations in your language: {{ 'yes' if settings.explanations_in_your_language else 'no' }}</p>
+</div>
+<div class="card">
+  <h2>Ban</h2>
+  {% if user.ban_status != 'none' %}
+  <form method="post" action="/users/{{ user.telegram_user_id }}/unban">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button type="submit">Lift ban</button>
+  </form>
+  {% else %}
+  <form method="post" action="/users/{{ user.telegram_user_id }}/ban">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <p>
+      <label><input type="radio" name="ban_type" value="temporary" checked> Temporary</label>
+      <label><input type="radio" name="ban_type" value="permanent"> Permanent</label>
+    </p>
+    <p><label>Hours (temporary): <input type="number" name="ban_hours" value="24" min="1"></label></p>
+    <button type="submit">Ban user</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Reports — Chatty Admin{% endblock %}
+{% block content %}
+<h1>STT transcription reports</h1>
+
+<form method="get" action="/reports" class="card" style="display:flex;gap:1rem;align-items:end;flex-wrap:wrap">
+  <label>Status
+    <select name="status">
+      <option value="" {% if not status %}selected{% endif %}>All</option>
+      <option value="pending" {% if status == 'pending' %}selected{% endif %}>Pending</option>
+      <option value="processed" {% if status == 'processed' %}selected{% endif %}>Processed</option>
+    </select>
+  </label>
+  <button type="submit">Apply</button>
+</form>
+
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>User</th>
+        <th>Transcript</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in reports %}
+      <tr>
+        <td>{{ row.created_at | format_dt }}</td>
+        <td><a href="/users/{{ row.user_id }}">{{ row.user_id }}</a></td>
+        <td title="{{ row.transcript_text }}">{{ row.transcript_text[:120] }}{% if row.transcript_text|length > 120 %}…{% endif %}</td>
+        <td>{{ row.status }}</td>
+        <td>
+          {% if row.status == 'pending' %}
+          <form method="post" action="/reports/{{ row.id }}/process" class="inline">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Mark processed</button>
+          </form>
+          {% else %}
+          {{ row.processed_at | format_dt if row.processed_at else '—' }}
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No reports.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if pages > 1 %}
+  <p>
+    Page {{ page }} of {{ pages }} —
+    {% if page > 1 %}<a href="/reports?status={{ status }}&page={{ page - 1 }}">Previous</a>{% endif %}
+    {% if page < pages %}<a href="/reports?status={{ status }}&page={{ page + 1 }}">Next</a>{% endif %}
+  </p>
+  {% endif %}
+</div>
+{% endblock %}

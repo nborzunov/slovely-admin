@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Errors — Chatty Admin{% endblock %}
+{% block content %}
+<h1>Integration errors</h1>
+
+<form method="get" action="/errors" class="card" style="display:flex;gap:1rem;align-items:end;flex-wrap:wrap">
+  <label>Window (days)
+    <input type="number" name="days" value="{{ days }}" min="1" max="90" style="width:5rem">
+  </label>
+  <label>Step
+    <select name="step">
+      <option value="" {% if not step %}selected{% endif %}>All</option>
+      {% for row in step_totals %}
+      <option value="{{ row.step }}" {% if step == row.step %}selected{% endif %}>{{ row.step }} ({{ row.count }})</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit">Apply</button>
+</form>
+
+<div class="card">
+  <h2>Failures by step ({{ days }}d)</h2>
+  <table>
+    <thead><tr><th>Step</th><th>Count</th></tr></thead>
+    <tbody>
+      {% for row in step_totals %}
+      <tr>
+        <td><a href="/errors?days={{ days }}&step={{ row.step }}">{{ row.step }}</a></td>
+        <td>{{ row.count }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="2">No errors in this window.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Grouped breakdown ({{ days }}d)</h2>
+  <table>
+    <thead><tr><th>Step</th><th>Provider</th><th>Error type</th><th>Count</th></tr></thead>
+    <tbody>
+      {% for row in grouped_stats %}
+      <tr>
+        <td>{{ row.step }}</td>
+        <td>{{ row.provider or "—" }}</td>
+        <td>{{ row.error_type }}</td>
+        <td>{{ row.count }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">No grouped data.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Recent events{% if step %} — {{ step }}{% endif %}</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Time</th>
+        <th>User</th>
+        <th>Step</th>
+        <th>Provider</th>
+        <th>Error</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in errors %}
+      <tr>
+        <td>{{ row.created_at | format_dt }}</td>
+        <td>{% if row.user_id %}<a href="/users/{{ row.user_id }}">{{ row.user_id }}</a>{% else %}—{% endif %}</td>
+        <td>{{ row.step }}</td>
+        <td>{{ row.provider or "—" }}</td>
+        <td title="{{ row.error_message }}">{{ row.error_type }}: {{ row.error_message[:120] }}{% if row.error_message|length > 120 %}…{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No events.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% if pages > 1 %}
+  <p>
+    Page {{ page }} of {{ pages }} —
+    {% if page > 1 %}<a href="/errors?days={{ days }}&step={{ step }}&page={{ page - 1 }}">Previous</a>{% endif %}
+    {% if page < pages %}<a href="/errors?days={{ days }}&step={{ step }}&page={{ page + 1 }}">Next</a>{% endif %}
+  </p>
+  {% endif %}
+</div>
+{% endblock %}
