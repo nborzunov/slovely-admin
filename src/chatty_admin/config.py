@@ -11,6 +11,21 @@ def _env_str(name: str, default: str = "") -> str:
     return os.getenv(name, default).strip()
 
 
+def _is_railway() -> bool:
+    return bool(os.getenv("RAILWAY_ENVIRONMENT") or os.getenv("RAILWAY_PROJECT_ID"))
+
+
+def _resolve_rest_url(raw: str) -> str:
+    url = raw.rstrip("/")
+    if _is_railway() and ("localhost" in url or "127.0.0.1" in url):
+        raise ValueError(
+            "CHATTY_REST_URL must point at the chatty-rest Railway service "
+            "(not localhost). Use the private URL "
+            "(http://<rest-service>.railway.internal:8080) or the public https URL."
+        )
+    return url
+
+
 def _env_int(name: str, default: int) -> int:
     value = os.getenv(name)
     return int(value.strip()) if value is not None else default
@@ -48,7 +63,9 @@ class Settings:
         admin_password_plain = _env_str("ADMIN_PASSWORD")
         admin_password_hash = _normalize_password_hash(_env_str("ADMIN_PASSWORD_HASH"))
         admin_session_secret = _env_str("ADMIN_SESSION_SECRET")
-        rest_url = _env_str("CHATTY_REST_URL", "http://localhost:8080").rstrip("/")
+        rest_url = _resolve_rest_url(
+            _env_str("CHATTY_REST_URL", "http://localhost:8080")
+        )
         rest_token = _env_str("CHATTY_REST_API_TOKEN")
         if not admin_username or not admin_session_secret:
             raise ValueError("ADMIN_USERNAME and ADMIN_SESSION_SECRET are required")
