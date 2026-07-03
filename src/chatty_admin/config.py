@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlparse, urlunparse
 
 from dotenv import load_dotenv
 
@@ -16,13 +17,24 @@ def _is_railway() -> bool:
 
 
 def _resolve_rest_url(raw: str) -> str:
-    url = raw.rstrip("/")
+    url = raw.strip().rstrip("/")
+    if not url:
+        raise ValueError("CHATTY_REST_URL is required")
+    if "://" not in url:
+        url = f"http://{url}"
     if _is_railway() and ("localhost" in url or "127.0.0.1" in url):
         raise ValueError(
             "CHATTY_REST_URL must point at the chatty-rest Railway service "
             "(not localhost). Use the private URL "
             "(http://<rest-service>.railway.internal:8080) or the public https URL."
         )
+    parsed = urlparse(url)
+    if (
+        parsed.hostname
+        and parsed.hostname.endswith(".railway.internal")
+        and parsed.port is None
+    ):
+        url = urlunparse(parsed._replace(netloc=f"{parsed.hostname}:8080"))
     return url
 
 
