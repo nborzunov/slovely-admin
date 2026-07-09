@@ -111,6 +111,9 @@ class AdminRestClient:
     def get_dashboard(self) -> dict[str, Any]:
         return self._get("/v1/admin/dashboard")
 
+    def get_costs(self, *, days: int) -> dict[str, Any]:
+        return self._get("/v1/admin/costs", days=days)
+
     def list_users(
         self, *, search: str, sort: str, order: str, page: int, limit: int = 50
     ) -> tuple[list[Any], int]:
@@ -139,8 +142,93 @@ class AdminRestClient:
     def get_config(self) -> dict[str, str]:
         return self._get("/v1/config")
 
+    def get_config_metadata(self) -> list[dict[str, Any]]:
+        return self._get("/v1/config/metadata")["items"]
+
     def put_config(self, values: dict[str, str]) -> None:
         self._put("/v1/config", {"values": values})
+
+    def list_analytics_events(
+        self,
+        *,
+        days: int,
+        event_name: str = "",
+        user_id: int | None = None,
+        feature_key: str = "",
+        experiment_key: str = "",
+        variant_key: str = "",
+        source_service: str = "",
+        page: int,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        params: dict[str, Any] = {
+            "days": days,
+            "event_name": event_name,
+            "feature_key": feature_key,
+            "experiment_key": experiment_key,
+            "variant_key": variant_key,
+            "source_service": source_service,
+            "page": page,
+            "limit": limit,
+        }
+        if user_id is not None:
+            params["user_id"] = user_id
+        return self._get("/v1/admin/analytics/events", **params)
+
+    def list_feature_flags(self) -> list[dict[str, Any]]:
+        return self._get("/v1/admin/feature-flags")["flags"]
+
+    def put_feature_flag(self, key: str, values: dict[str, Any]) -> dict[str, Any]:
+        return self._put(f"/v1/admin/feature-flags/{key}", values)
+
+    def archive_feature_flag(self, key: str) -> None:
+        self._post(f"/v1/admin/feature-flags/{key}/archive")
+
+    def list_feature_overrides(self, key: str) -> list[dict[str, Any]]:
+        return self._get(f"/v1/admin/feature-flags/{key}/overrides")["overrides"]
+
+    def put_feature_override(self, key: str, values: dict[str, Any]) -> dict[str, Any]:
+        return self._put(f"/v1/admin/feature-flags/{key}/overrides", values)
+
+    def list_experiments(self) -> list[dict[str, Any]]:
+        return self._get("/v1/admin/experiments")["experiments"]
+
+    def put_experiment(self, key: str, values: dict[str, Any]) -> dict[str, Any]:
+        return self._put(f"/v1/admin/experiments/{key}", values)
+
+    def list_experiment_variants(self, key: str) -> list[dict[str, Any]]:
+        return self._get(f"/v1/admin/experiments/{key}/variants")["variants"]
+
+    def put_experiment_variant(
+        self, experiment_key: str, variant_key: str, values: dict[str, Any]
+    ) -> dict[str, Any]:
+        return self._put(
+            f"/v1/admin/experiments/{experiment_key}/variants/{variant_key}",
+            values,
+        )
+
+    def experiment_report(self, key: str, *, days: int) -> list[dict[str, Any]]:
+        return self._get(f"/v1/admin/experiments/{key}/report", days=days)["variants"]
+
+    def list_audit_log(
+        self,
+        *,
+        days: int,
+        target_type: str = "",
+        target_key: str = "",
+        action: str = "",
+        page: int,
+        limit: int = 50,
+    ) -> dict[str, Any]:
+        return self._get(
+            "/v1/admin/audit-log",
+            days=days,
+            target_type=target_type,
+            target_key=target_key,
+            action=action,
+            page=page,
+            limit=limit,
+        )
 
     def list_stt_reports(
         self, *, status: str | None, page: int, limit: int = 50

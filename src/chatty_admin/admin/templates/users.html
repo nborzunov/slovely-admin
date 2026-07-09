@@ -11,36 +11,38 @@
   </form>
 </div>
 <div class="card">
-  <table>
-    <thead>
-      <tr>
-        <th><a href="?sort=telegram_user_id&order={% if sort == 'telegram_user_id' and order == 'asc' %}desc{% else %}asc{% endif %}&search={{ search }}">ID</a></th>
-        <th>Name</th>
-        <th>Level / Topic</th>
-        <th><a href="?sort=msgs_total&order={% if sort == 'msgs_total' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Total msgs</a></th>
-        <th><a href="?sort=msgs_7d&order={% if sort == 'msgs_7d' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Msgs 7d</a></th>
-        <th><a href="?sort=last_message_at&order={% if sort == 'last_message_at' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Last active</a></th>
-        <th>Status</th>
-        <th></th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for u in users %}
-      <tr>
-        <td>{{ u.telegram_user_id }}</td>
-        <td>{{ u.first_name or '' }}{% if u.username %} (@{{ u.username }}){% endif %}</td>
-        <td>{{ u.level or '—' }} / {{ u.topic or '—' }}</td>
-        <td>{{ u.msgs_total }}</td>
-        <td>{{ u.msgs_7d }}</td>
-        <td>{{ (u.last_message_at or u.last_seen_at) | format_dt }}</td>
-        <td>{% if u.ban_status != 'none' %}{{ u.ban_status }}{% else %}active{% endif %}</td>
-        <td><a class="btn" href="/users/{{ u.telegram_user_id }}">View</a></td>
-      </tr>
-      {% else %}
-      <tr><td colspan="8">No users found.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th><a href="?sort=telegram_user_id&order={% if sort == 'telegram_user_id' and order == 'asc' %}desc{% else %}asc{% endif %}&search={{ search }}">ID</a></th>
+          <th>Name</th>
+          <th>Level / Topic</th>
+          <th><a href="?sort=msgs_total&order={% if sort == 'msgs_total' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Total msgs</a></th>
+          <th><a href="?sort=msgs_7d&order={% if sort == 'msgs_7d' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Msgs 7d</a></th>
+          <th><a href="?sort=last_message_at&order={% if sort == 'last_message_at' and order == 'desc' %}asc{% else %}desc{% endif %}&search={{ search }}">Last active</a></th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td><span class="cell-label">ID</span><span class="cell-value">{{ u.telegram_user_id }}</span></td>
+          <td><span class="cell-label">Name</span><span class="cell-value">{{ u.first_name or '' }}{% if u.username %} (@{{ u.username }}){% endif %}</span></td>
+          <td><span class="cell-label">Level / Topic</span><span class="cell-value">{{ u.level or '—' }} / {{ u.topic or '—' }}</span></td>
+          <td><span class="cell-label">Total msgs</span><span class="cell-value">{{ u.msgs_total }}</span></td>
+          <td><span class="cell-label">Msgs 7d</span><span class="cell-value">{{ u.msgs_7d }}</span></td>
+          <td><span class="cell-label">Last active</span><span class="cell-value">{{ (u.last_message_at or u.last_seen_at) | format_dt }}</span></td>
+          <td><span class="cell-label">Status</span><span class="cell-value">{% if u.ban_status != 'none' %}{{ u.ban_status }}{% else %}active{% endif %}</span></td>
+          <td><span class="cell-label">Actions</span><span class="cell-value"><a class="btn" href="/users/{{ u.telegram_user_id }}">View</a></span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8">No users found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   <p>Page {{ page }} of {{ pages }} ({{ total }} total)</p>
 </div>
 {% endblock %}

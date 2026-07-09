@@ -144,4 +144,26 @@
     <button type="submit">Save</button>
   </form>
 </div>
+<div class="card">
+  <h2>Config Metadata</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Group</th><th>Type</th><th>Current</th><th>Live update</th><th>Editable</th></tr></thead>
+      <tbody>
+        {% for item in config_metadata %}
+        <tr>
+          <td><code>{{ item.key }}</code><br><span class="label">{{ item.label }}</span></td>
+          <td>{{ item.group_name }}</td>
+          <td>{{ item.value_type }}</td>
+          <td><code>{{ item.current_value if item.current_value is not none else item.default_value }}</code></td>
+          <td>{{ item.live_update_behavior }}</td>
+          <td><span class="status {% if item.admin_editable %}ok{% else %}off{% endif %}">{{ "Yes" if item.admin_editable else "No" }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">No config metadata available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
 {% endblock %}

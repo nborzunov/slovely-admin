@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Experiments - Chatty Admin{% endblock %}
+{% block content %}
+<h1>Experiments</h1>
+<div class="card">
+  <h2>Experiment setup</h2>
+  <form class="toolbar" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Key <input name="key" required></label>
+    <label>Feature
+      <select name="feature_key" required>
+        <option value="">Select feature</option>
+        {% for option in feature_options %}
+        <option value="{{ option }}">{{ option }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Name <input name="name" required></label>
+    <label>Status
+      <select name="status"><option>draft</option><option>running</option><option>stopped</option><option>archived</option></select>
+    </label>
+    <label>Primary Metric <input name="primary_metric_key" value="message.sent" required></label>
+    <label>Primary Event
+      <select name="primary_event_name">
+        {% for option in event_options %}
+        <option value="{{ option }}" {% if option == "message.sent" %}selected{% endif %}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Owner <input name="owner" value="product"></label>
+    <label>Salt <input name="assignment_salt" value="default"></label>
+    <button type="submit">Save</button>
+  </form>
+</div>
+<div class="card">
+  <h2>Running plan</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Key</th><th>Feature</th><th>Status</th><th>Primary Metric</th><th>Owner</th><th>Report</th></tr></thead>
+      <tbody>
+        {% for experiment in experiments %}
+        <tr>
+          <td><span class="cell-label">Key</span><span class="cell-value"><code>{{ experiment.key }}</code><br><span class="label">{{ experiment.name }}</span></span></td>
+          <td><span class="cell-label">Feature</span><span class="cell-value"><code>{{ experiment.feature_key }}</code></span></td>
+          <td><span class="cell-label">Status</span><span class="cell-value"><span class="status {% if experiment.status == 'running' %}ok{% elif experiment.status == 'draft' %}warn{% else %}off{% endif %}">{{ experiment.status }}</span></span></td>
+          <td><span class="cell-label">Primary Metric</span><span class="cell-value">{{ experiment.primary_metric_key }}</span></td>
+          <td><span class="cell-label">Owner</span><span class="cell-value">{{ experiment.owner }}</span></td>
+          <td><span class="cell-label">Report</span><span class="cell-value"><a class="btn secondary" href="/experiments?report={{ experiment.key }}&days={{ days }}">View</a></span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">No experiments yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if report %}
+<div class="card">
+  <h2>Variants and weights: <code>{{ report }}</code></h2>
+  <form class="toolbar" method="post" action="/experiments/{{ report }}/variants">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>Variant key <input name="variant_key" required></label>
+    <label>Name <input name="name" required></label>
+    <label>Weight <input name="weight" type="number" min="0" step="0.01" value="50"></label>
+    <button type="submit">Save Variant</button>
+  </form>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Variant</th><th>Name</th><th>Weight</th><th>Updated</th></tr></thead>
+      <tbody>
+        {% for variant in variants %}
+        <tr>
+          <td><span class="cell-label">Variant</span><span class="cell-value"><code>{{ variant.variant_key }}</code></span></td>
+          <td><span class="cell-label">Name</span><span class="cell-value">{{ variant.name }}</span></td>
+          <td><span class="cell-label">Weight</span><span class="cell-value">{{ variant.weight }}</span></td>
+          <td><span class="cell-label">Updated</span><span class="cell-value">{{ variant.updated_at | format_dt }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No variants yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="card">
+  <h2>Results: <code>{{ report }}</code></h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Variant</th><th>Exposures</th><th>Users</th><th>Conversions</th><th>Rate</th><th>Errors</th><th>Avg latency</th></tr></thead>
+      <tbody>
+        {% for row in report_rows %}
+        <tr>
+          <td><span class="cell-label">Variant</span><span class="cell-value">{{ row.variant_key }}</span></td>
+          <td><span class="cell-label">Exposures</span><span class="cell-value">{{ row.exposures }}</span></td>
+          <td><span class="cell-label">Users</span><span class="cell-value">{{ row.exposed_users }}</span></td>
+          <td><span class="cell-label">Conversions</span><span class="cell-value">{{ row.conversions }}</span></td>
+          <td><span class="cell-label">Rate</span><span class="cell-value">{{ row.conversion_rate }}</span></td>
+          <td><span class="cell-label">Errors</span><span class="cell-value">{{ row.error_events }}</span></td>
+          <td><span class="cell-label">Avg latency</span><span class="cell-value">{{ row.avg_latency_ms }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">No report data yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="card">
+  <h2>Change history</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Time</th><th>Action</th><th>New value</th></tr></thead>
+      <tbody>
+        {% for entry in audit_entries %}
+        <tr>
+          <td><span class="cell-label">Time</span><span class="cell-value">{{ entry.created_at | format_dt }}</span></td>
+          <td><span class="cell-label">Action</span><span class="cell-value"><code>{{ entry.action }}</code></span></td>
+          <td><span class="cell-label">New value</span><span class="cell-value"><code>{{ entry.new_value_summary }}</code></span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="3">No audit entries for this experiment.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

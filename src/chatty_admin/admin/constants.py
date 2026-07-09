@@ -51,3 +51,44 @@ SETTINGS_DISTRIBUTION_COLUMNS: dict[str, str] = {
     "ui_lang": "Your language",
     "pronouns": "Pronouns",
 }
+
+EVENT_FILTER_OPTIONS = (
+    "user.started",
+    "user.seen",
+    "message.sent",
+    "voice.transcribed",
+    "correction.completed",
+    "settings.changed",
+    "feature.evaluated",
+    "feature.exposed",
+    "experiment.assigned",
+    "admin.config.updated",
+    "admin.flag.updated",
+    "admin.experiment.updated",
+    "provider.call",
+    "provider.failed",
+    "provider.fallback",
+    "integration.error",
+)
+
+SOURCE_SERVICE_OPTIONS = (
+    "chatty-rest",
+    "chatty-telegram",
+    "chatty-admin",
+)
+
+AUDIT_TARGET_TYPES = (
+    "config",
+    "feature_flag",
+    "experiment",
+    "user",
+)
+
+AUDIT_ACTIONS = (
+    "config.updated",
+    "feature_flag.updated",
+    "feature_flag.archived",
+    "feature_override.updated",
+    "experiment.updated",
+    "experiment_variant.updated",
+)
