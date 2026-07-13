@@ -92,7 +92,7 @@
       </label>
     </p>
     <p>
-      <label>OpenAI STT model
+      <label>STT model
         <select name="stt_model">
           {% if runtime.stt_model not in stt_openai_models %}
           <option value="{{ runtime.stt_model }}" selected>{{ runtime.stt_model }} (current)</option>
@@ -103,7 +103,6 @@
         </select>
       </label>
     </p>
-    <p><label>Local STT model (Hugging Face id)<br><input type="text" name="stt_local_model" value="{{ runtime.stt_local_model }}" style="width:100%"></label></p>
     <p><label>STT prompt<br><textarea name="stt_prompt" rows="3" style="width:100%">{{ runtime.stt_prompt }}</textarea></label></p>
 
     <h3>Text-to-speech</h3>

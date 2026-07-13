@@ -38,4 +38,30 @@
   </form>
   {% endif %}
 </div>
+<div class="card">
+  <h2>Recent Chat History</h2>
+  {% if recent_turns %}
+  <div style="display: flex; flex-direction: column; gap: 1rem;">
+    {% for turn in recent_turns %}
+    <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.9rem; background: #fafafa;">
+      <div style="font-size: 0.85rem; color: #6b7280; margin-bottom: 0.5rem;">
+        {{ turn.created_at | format_dt }} · {{ turn.input_source }}
+        {% if turn.has_audio %} · voice reply{% endif %}
+        {% if turn.practice_turn_id %} · practice #{{ turn.practice_turn_id }}{% endif %}
+      </div>
+      <div style="margin-bottom: 0.75rem;">
+        <div style="font-size: 0.75rem; text-transform: uppercase; color: #2563eb; margin-bottom: 0.2rem;">User</div>
+        <div style="white-space: pre-wrap;">{{ turn.user_content }}</div>
+      </div>
+      <div>
+        <div style="font-size: 0.75rem; text-transform: uppercase; color: #059669; margin-bottom: 0.2rem;">Assistant</div>
+        <div style="white-space: pre-wrap;">{{ turn.ai_reply_text }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-muted">No stored chat turns for this user yet.</p>
+  {% endif %}
+</div>
 {% endblock %}

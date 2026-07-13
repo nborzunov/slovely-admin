@@ -38,6 +38,190 @@ from chatty_admin.config import Settings
 _TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 
+def _extract_stt_item_language_metadata(item: dict) -> dict:
+    raw = item.get("raw_response")
+    language_code = None
+    language_probability = None
+    avg_word_logprob = None
+    stages: list[dict] = []
+    payload = _decode_stt_payload(raw)
+    selected_payload = payload
+    elevenlabs_payload = None
+    elevenlabs_analysis = None
+    if isinstance(payload, dict):
+        stages = _extract_stt_stages(payload)
+        selected_payload = _extract_selected_stage_payload(payload) or payload
+        elevenlabs_payload = _extract_stage_payload(payload, "elevenlabs")
+        elevenlabs_analysis = _extract_stage_analysis(payload, "elevenlabs")
+    metadata_payload = selected_payload if isinstance(selected_payload, dict) else None
+    if isinstance(metadata_payload, dict):
+        language_code = metadata_payload.get("language_code")
+        language_probability = metadata_payload.get("language_probability")
+        words = metadata_payload.get("words")
+        if isinstance(words, list):
+            word_logprobs = [
+                float(part["logprob"])
+                for part in words
+                if isinstance(part, dict)
+                and part.get("type") == "word"
+                and isinstance(part.get("logprob"), (int, float))
+            ]
+            if word_logprobs:
+                avg_word_logprob = sum(word_logprobs) / len(word_logprobs)
+    if language_code is None and isinstance(elevenlabs_payload, dict):
+        language_code = elevenlabs_payload.get("language_code")
+    if language_probability is None and isinstance(elevenlabs_payload, dict):
+        language_probability = elevenlabs_payload.get("language_probability")
+    if avg_word_logprob is None:
+        if isinstance(elevenlabs_analysis, dict) and isinstance(elevenlabs_analysis.get("avg_logprob"), (int, float)):
+            avg_word_logprob = float(elevenlabs_analysis["avg_logprob"])
+        elif isinstance(elevenlabs_payload, dict):
+            words = elevenlabs_payload.get("words")
+            if isinstance(words, list):
+                word_logprobs = [
+                    float(part["logprob"])
+                    for part in words
+                    if isinstance(part, dict)
+                    and part.get("type") == "word"
+                    and isinstance(part.get("logprob"), (int, float))
+                ]
+                if word_logprobs:
+                    avg_word_logprob = sum(word_logprobs) / len(word_logprobs)
+    return {
+        **item,
+        "language_code": language_code,
+        "language_probability": language_probability,
+        "avg_word_logprob": avg_word_logprob,
+        "stages": stages,
+    }
+
+
+def _sort_stt_items(items: list[dict], sort_by: str, sort_dir: str) -> list[dict]:
+    allowed_sorts = {"audio", "correctness", "wer", "cer", "latency", "avg_logprob"}
+    if sort_by not in allowed_sorts:
+        sort_by = "audio"
+    reverse = sort_dir == "desc"
+
+    def _num_value(value: object, *, default: float) -> float:
+        if isinstance(value, (int, float)):
+            return float(value)
+        return default
+
+    def _correctness_key(item: dict) -> tuple[float, float, float, float, str]:
+        success_rank = 0.0 if item.get("status") == "success" else 1.0
+        wer = _num_value(item.get("wer"), default=999.0)
+        cer = _num_value(item.get("cer"), default=999.0)
+        semantic = -_num_value(item.get("semantic_score"), default=-1.0)
+        audio_file = str(item.get("audio_file") or "")
+        return (success_rank, wer, cer, semantic, audio_file)
+
+    if sort_by == "correctness":
+        return sorted(items, key=_correctness_key, reverse=reverse)
+    if sort_by == "wer":
+        return sorted(
+            items,
+            key=lambda item: (_num_value(item.get("wer"), default=999.0), str(item.get("audio_file") or "")),
+            reverse=reverse,
+        )
+    if sort_by == "cer":
+        return sorted(
+            items,
+            key=lambda item: (_num_value(item.get("cer"), default=999.0), str(item.get("audio_file") or "")),
+            reverse=reverse,
+        )
+    if sort_by == "latency":
+        return sorted(
+            items,
+            key=lambda item: (_num_value(item.get("latency_ms"), default=999999.0), str(item.get("audio_file") or "")),
+            reverse=reverse,
+        )
+    if sort_by == "avg_logprob":
+        return sorted(
+            items,
+            key=lambda item: (_num_value(item.get("avg_word_logprob"), default=-999999.0), str(item.get("audio_file") or "")),
+            reverse=reverse,
+        )
+    return sorted(items, key=lambda item: str(item.get("audio_file") or ""), reverse=reverse)
+
+
+def _decode_stt_payload(raw: object) -> dict | None:
+    if isinstance(raw, dict):
+        return raw
+    if isinstance(raw, str):
+        try:
+            payload = json.loads(raw)
+        except Exception:  # noqa: BLE001
+            return None
+        return payload if isinstance(payload, dict) else None
+    return None
+
+
+def _extract_selected_stage_payload(payload: dict) -> dict | None:
+    stages = payload.get("stages")
+    if not isinstance(stages, list):
+        return None
+    selected_stage_name = payload.get("selected_stage")
+    for stage in stages:
+        if not isinstance(stage, dict):
+            continue
+        if stage.get("name") == selected_stage_name or stage.get("selected") is True:
+            raw = stage.get("raw_response")
+            return raw if isinstance(raw, dict) else None
+    return None
+
+
+def _extract_stage_payload(payload: dict, stage_name: str) -> dict | None:
+    stages = payload.get("stages")
+    if not isinstance(stages, list):
+        return None
+    for stage in stages:
+        if not isinstance(stage, dict) or stage.get("name") != stage_name:
+            continue
+        raw = stage.get("raw_response")
+        return raw if isinstance(raw, dict) else None
+    return None
+
+
+def _extract_stage_analysis(payload: dict, stage_name: str) -> dict | None:
+    stages = payload.get("stages")
+    if not isinstance(stages, list):
+        return None
+    for stage in stages:
+        if not isinstance(stage, dict) or stage.get("name") != stage_name:
+            continue
+        analysis = stage.get("analysis")
+        return analysis if isinstance(analysis, dict) else None
+    return None
+
+
+def _extract_stt_stages(payload: dict) -> list[dict]:
+    stages = payload.get("stages")
+    if not isinstance(stages, list):
+        return []
+    extracted: list[dict] = []
+    for stage in stages:
+        if not isinstance(stage, dict):
+            continue
+        analysis = stage.get("analysis")
+        if not isinstance(analysis, dict):
+            analysis = None
+        extracted.append(
+            {
+                "name": stage.get("name"),
+                "provider": stage.get("provider"),
+                "model": stage.get("model"),
+                "status": stage.get("status"),
+                "selected": bool(stage.get("selected")),
+                "text": stage.get("text"),
+                "latency_ms": stage.get("latency_ms"),
+                "error_message": stage.get("error_message"),
+                "analysis": analysis,
+                "raw_response": stage.get("raw_response"),
+            }
+        )
+    return extracted
+
+
 def create_admin_app(
     settings: Settings,
     rest: AdminRestClient,
@@ -547,6 +731,7 @@ def create_admin_app(
                 "user": detail["user"],
                 "settings": detail["settings"],
                 "total_messages": detail["total_messages"],
+                "recent_turns": detail.get("recent_turns", []),
             },
         )
 
@@ -623,7 +808,6 @@ def create_admin_app(
         history_limit: int = Form(...),
         stt_provider: str = Form(...),
         stt_model: str = Form(...),
-        stt_local_model: str = Form(...),
         stt_prompt: str = Form(...),
         tts_provider: str = Form(...),
         tts_model: str = Form(...),
@@ -652,7 +836,6 @@ def create_admin_app(
             "history_limit": str(history_limit),
             "stt_provider": stt_provider.strip().lower(),
             "stt_model": stt_model.strip(),
-            "stt_local_model": stt_local_model.strip(),
             "stt_prompt": stt_prompt,
             "tts_provider": tts_provider.strip().lower(),
             "tts_model": tts_model.strip(),
@@ -732,6 +915,170 @@ def create_admin_app(
                 "fallback_warnings": data.get("fallback_warnings", []),
             },
         )
+
+    AVAILABLE_STT_MODELS = [
+        {"provider": "openai", "model": "gpt-4o-mini-transcribe", "display_name": "OpenAI GPT-4o-mini Transcribe"},
+        {"provider": "openai", "model": "gpt-4o-transcribe", "display_name": "OpenAI GPT-4o Transcribe"},
+        {"provider": "gemini", "model": "gemini-3.1-pro-preview@low", "display_name": "Gemini 3.1 Pro Preview Low"},
+        {"provider": "gemini", "model": "gemini-3.1-pro-preview@high", "display_name": "Gemini 3.1 Pro Preview High"},
+        {"provider": "elevenlabs", "model": "scribe_v2", "display_name": "ElevenLabs Scribe v2"},
+        {"provider": "chain", "model": "scribe_v2->fallback->gpt-4o-transcribe", "display_name": "Chain: ElevenLabs -> GPT-4o"},
+        {"provider": "chain", "model": "scribe_v2->fallback->gemini-3.1-pro-preview@high", "display_name": "Chain: ElevenLabs -> Gemini 3.1 Pro High"},
+    ]
+
+    @app.get("/stt-eval", response_class=HTMLResponse)
+    async def stt_eval_page(
+        request: Request,
+        page: int = 1,
+    ) -> HTMLResponse:
+        if not is_authenticated(request):
+            return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+        limit = 50
+        data = rest.list_stt_eval_runs(page=page, limit=limit)
+        runs, total = data["runs"], data["total"]
+
+        # Get latest evaluations for each model
+        latest_data = rest.get_latest_stt_eval()
+        latest_evals = latest_data.get("latest_evals", {})
+
+        models_with_status = []
+        for m in AVAILABLE_STT_MODELS:
+            key = f"{m['provider']}/{m['model']}"
+            latest = latest_evals.get(key)
+            models_with_status.append({
+                **m,
+                "latest": latest
+            })
+
+        any_running = any(r["status"] == "running" for r in runs)
+
+        return templates.TemplateResponse(
+            request,
+            "stt_eval_runs.html",
+            {
+                "csrf_token": ensure_csrf_token(request),
+                "runs": runs,
+                "total": total,
+                "page": page,
+                "pages": max(1, (total + limit - 1) // limit),
+                "models": models_with_status,
+                "any_running": any_running,
+            },
+        )
+
+    @app.post("/stt-eval/run")
+    async def stt_eval_run_trigger(
+        request: Request,
+        csrf_token: str = Form(...),
+    ) -> RedirectResponse:
+        if not is_authenticated(request):
+            return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+        validate_csrf(request, csrf_token)
+
+        # Parse selected models from form
+        form_data = await request.form()
+        models = []
+        
+        # Check if "run_all" was requested or specific models
+        if "run_all" in form_data:
+            models = [{"provider": m["provider"], "model": m["model"]} for m in AVAILABLE_STT_MODELS]
+        else:
+            for key in form_data.keys():
+                if key.startswith("model_"):
+                    # Format: model_{provider}_{model_name}
+                    parts = key.split("_", 2)
+                    if len(parts) == 3:
+                        models.append({"provider": parts[1], "model": parts[2]})
+
+        if models:
+            rest.trigger_stt_eval(models)
+
+        return RedirectResponse(url="/stt-eval", status_code=303)
+
+    @app.get("/stt-eval/runs/{run_id}", response_class=HTMLResponse)
+    async def stt_eval_run_details_page(
+        request: Request,
+        run_id: int,
+    ) -> HTMLResponse:
+        if not is_authenticated(request):
+            return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+        data = rest.get_stt_eval_run(run_id)
+        return templates.TemplateResponse(
+            request,
+            "stt_eval_run_details.html",
+            {
+                "csrf_token": ensure_csrf_token(request),
+                "run_id": run_id,
+                "models": data["models"],
+                "status": data.get("status", "completed"),
+            },
+        )
+
+    @app.get("/stt-eval/runs/{run_id}/model/{provider}/{model:path}", response_class=HTMLResponse)
+    async def stt_eval_model_items_page(
+        request: Request,
+        run_id: int,
+        provider: str,
+        model: str,
+        sort: str = "audio",
+        direction: str = "asc",
+    ) -> HTMLResponse:
+        if not is_authenticated(request):
+            return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+        data = rest.get_stt_eval_run_model_items(run_id, provider, model)
+        items = [_extract_stt_item_language_metadata(item) for item in data["items"]]
+        normalized_direction = "desc" if direction == "desc" else "asc"
+        items = _sort_stt_items(items, sort, normalized_direction)
+        return templates.TemplateResponse(
+            request,
+            "stt_eval_model_items.html",
+            {
+                "csrf_token": ensure_csrf_token(request),
+                "run_id": run_id,
+                "provider": provider,
+                "model": model,
+                "items": items,
+                "sort": sort,
+                "direction": normalized_direction,
+            },
+        )
+
+    @app.post("/stt-eval/items/{item_id}/retest")
+    async def stt_eval_retest_item(
+        request: Request,
+        item_id: int,
+        csrf_token: str = Form(...),
+    ) -> RedirectResponse:
+        if not is_authenticated(request):
+            return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+        validate_csrf(request, csrf_token)
+
+        rest.retest_stt_eval_item(item_id)
+
+        # Redirect back to referrer
+        referer = request.headers.get("referer", "/stt-eval")
+        return RedirectResponse(url=referer, status_code=303)
+
+    @app.get("/stt-eval/history/{provider}/{model:path}", response_class=HTMLResponse)
+    async def stt_eval_model_history_page(
+        request: Request,
+        provider: str,
+        model: str,
+    ) -> HTMLResponse:
+        if not is_authenticated(request):
+            return RedirectResponse(url="/login", status_code=303)  # type: ignore[return-value]
+        data = rest.get_stt_model_history(provider, model)
+        return templates.TemplateResponse(
+            request,
+            "stt_eval_model_history.html",
+            {
+                "csrf_token": ensure_csrf_token(request),
+                "provider": provider,
+                "model": model,
+                "history": data["history"],
+            },
+        )
+
 
     static_dir = _TEMPLATES_DIR / "static"
     if static_dir.is_dir():

@@ -22,6 +22,8 @@ STT_OPENAI_MODELS = (
     "gpt-4o-transcribe",
     "gpt-4o-mini-transcribe",
     "whisper-1",
+    "scribe_v2->fallback->gemini-3.1-pro-preview@high",
+    "scribe_v2->fallback->gpt-4o-transcribe",
 )
 
 TTS_MODELS = (
@@ -39,7 +41,7 @@ TTS_VOICES = (
 )
 
 LLM_PROVIDERS = ("gemini", "openai")
-STT_PROVIDERS = ("local", "openai")
+STT_PROVIDERS = ("chain", "openai")
 TTS_PROVIDERS = ("openai",)
 
 SETTINGS_DISTRIBUTION_COLUMNS: dict[str, str] = {

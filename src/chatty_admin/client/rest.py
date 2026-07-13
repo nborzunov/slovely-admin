@@ -27,7 +27,6 @@ class RuntimeView:
     history_limit: int
     stt_provider: str
     stt_model: str
-    stt_local_model: str
     stt_prompt: str
     tts_provider: str
     tts_model: str
@@ -59,7 +58,6 @@ class RuntimeView:
             history_limit=data["history_limit"],
             stt_provider=data["stt_provider"],
             stt_model=data["stt_model"],
-            stt_local_model=data["stt_local_model"],
             stt_prompt=data["stt_prompt"],
             tts_provider=data["tts_provider"],
             tts_model=data["tts_model"],
@@ -253,6 +251,31 @@ class AdminRestClient:
     def settings_distribution(self, key: str) -> list[dict]:
         dash = self.get_dashboard()
         return dash["settings_distributions"].get(key, [])
+
+    def trigger_stt_eval(self, models: list[dict]) -> dict[str, Any]:
+        return self._post("/v1/admin/stt-eval/run", json={"models": models})
+
+    def list_stt_eval_runs(self, page: int, limit: int = 50) -> dict[str, Any]:
+        return self._get("/v1/admin/stt-eval/runs", page=page, limit=limit)
+
+    def get_stt_eval_run(self, run_id: int) -> dict[str, Any]:
+        return self._get(f"/v1/admin/stt-eval/runs/{run_id}")
+
+    def get_stt_eval_run_model_items(self, run_id: int, provider: str, model: str) -> dict[str, Any]:
+        # Since model might have slashes (e.g. gpt-4o-mini), FastAPI endpoint has path parameter
+        return self._get(f"/v1/admin/stt-eval/runs/{run_id}/model/{provider}/{model}")
+
+    def retest_stt_eval_item(self, item_id: int) -> dict[str, Any]:
+        return self._post(f"/v1/admin/stt-eval/items/{item_id}/retest")
+
+    def get_latest_stt_eval(self) -> dict[str, Any]:
+        return self._get("/v1/admin/stt-eval/latest")
+
+    def get_stt_model_history(self, provider: str, model: str) -> dict[str, Any]:
+        return self._get(f"/v1/admin/stt-eval/history/{provider}/{model}")
+
+    def get_gemini_models(self) -> dict[str, Any]:
+        return self._get("/v1/admin/stt-eval/gemini-models")
 
     @property
     def distribution_columns(self) -> dict[str, str]:
