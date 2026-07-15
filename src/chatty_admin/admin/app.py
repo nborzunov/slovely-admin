@@ -1080,6 +1080,27 @@ def create_admin_app(
         )
 
 
+    @app.get("/phrases", response_class=HTMLResponse)
+    async def get_phrases(request: Request) -> HTMLResponse:
+        if not is_authenticated(request):
+            return RedirectResponse(url="/login", status_code=303)
+        data = rest.get_phrases_of_the_day()
+        return templates.TemplateResponse(
+            request,
+            "phrases.html",
+            {
+                "phrases": data.get("phrases", []),
+                "active_tab": "phrases"
+            },
+        )
+
+    @app.post("/phrases/trigger")
+    async def trigger_phrase(request: Request) -> Response:
+        if not is_authenticated(request):
+            return RedirectResponse(url="/login", status_code=303)
+        rest.trigger_phrase_of_the_day()
+        return RedirectResponse(url="/phrases", status_code=303)
+
     static_dir = _TEMPLATES_DIR / "static"
     if static_dir.is_dir():
         app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")

@@ -87,10 +87,11 @@
       <a href="/users">Users</a>
       <a href="/reports">Reports</a>
       <a href="/errors">Errors</a>
-      <a href="/features">Flags</a>
-      <a href="/experiments">Experiments</a>
-      <a href="/stt-eval">STT Eval</a>
-      <a href="/audit">Audit</a>
+      <a href="/features" {% if active_tab == 'features' %}style="color:#fff;background:rgba(255,255,255,.08);"{% endif %}>Flags</a>
+      <a href="/experiments" {% if active_tab == 'experiments' %}style="color:#fff;background:rgba(255,255,255,.08);"{% endif %}>Exp</a>
+      <a href="/stt-eval" {% if active_tab == 'stt_eval' %}style="color:#fff;background:rgba(255,255,255,.08);"{% endif %}>Evals</a>
+      <a href="/phrases" {% if active_tab == 'phrases' %}style="color:#fff;background:rgba(255,255,255,.08);"{% endif %}>Phrases</a>
+      <a href="/audit" {% if active_tab == 'audit' %}style="color:#fff;background:rgba(255,255,255,.08);"{% endif %}>Audit</a>
       <a href="/ops-health">Health</a>
       <a href="/settings">Settings</a>
     </nav>

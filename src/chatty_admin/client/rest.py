@@ -277,6 +277,12 @@ class AdminRestClient:
     def get_gemini_models(self) -> dict[str, Any]:
         return self._get("/v1/admin/stt-eval/gemini-models")
 
+    def get_phrases_of_the_day(self) -> dict[str, Any]:
+        return self._get("/v1/admin/phrase-of-the-day")
+
+    def trigger_phrase_of_the_day(self) -> dict[str, Any]:
+        return self._post("/v1/admin/phrase-of-the-day/trigger")
+
     @property
     def distribution_columns(self) -> dict[str, str]:
         return SETTINGS_DISTRIBUTION_COLUMNS
