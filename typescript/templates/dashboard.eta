@@ -1,0 +1,9 @@
+<h1>Dashboard</h1>
+<% if (it.dashboard.bot_private) { %><p class="error"><strong>Private mode is ON</strong></p><% } %>
+<div class="grid">
+  <% for (const [label, value] of [["DAU",it.dashboard.dau],["WAU",it.dashboard.wau],["MAU",it.dashboard.mau],["Total users",it.dashboard.total_users],["New users (7d)",it.dashboard.new_users_7d],["Messages today",it.dashboard.messages_today]]) { %>
+    <div class="card"><div><%= label %></div><div class="stat"><%= value %></div></div>
+  <% } %>
+</div>
+<div class="card"><h2>Usage mix</h2><pre><%= JSON.stringify(it.dashboard.usage_mix, null, 2) %></pre></div>
+<div class="card"><h2>Product metrics</h2><pre><%= JSON.stringify(it.dashboard.product_metrics ?? {}, null, 2) %></pre></div>
