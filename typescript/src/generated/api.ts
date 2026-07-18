@@ -1185,6 +1185,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/subscription/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Web Subscription Checkout */
+        get: operations["web_subscription_checkout_v1_me_subscription_checkout_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/voice/transcribe": {
         parameters: {
             query?: never;
@@ -1341,6 +1358,23 @@ export interface components {
              */
             duration_days: number;
         };
+        /** PaywallResponse */
+        PaywallResponse: {
+            /** Detail */
+            detail: string;
+            /** Paywall */
+            paywall: {
+                message: string;
+                checkout_url?: string | null;
+            };
+            /** Request Id */
+            request_id?: string | null;
+        };
+        /** CheckoutLinkResponse */
+        CheckoutLinkResponse: {
+            /** Checkout Url */
+            checkout_url: string;
+        };
         /** SubscriptionRecord */
         SubscriptionRecord: {
             /** Id */
@@ -1433,6 +1467,19 @@ export interface components {
             corrected: string;
             /** Mistakes */
             mistakes?: components["schemas"]["Mistake"][];
+            /** Fluency Tip */
+            fluency_tip?: components["schemas"]["FluencyTip"] | null;
+        };
+        /** FluencyTip */
+        FluencyTip: {
+            /** Span */
+            span: string;
+            /** Suggestion */
+            suggestion: string;
+            /** Explanation */
+            explanation: string;
+            /** Pattern */
+            pattern?: string | null;
         };
         /** CostsResponse */
         CostsResponse: {
@@ -2221,6 +2268,12 @@ export interface components {
             is_admin: boolean;
             /** Linked Providers */
             linked_providers: string[];
+            /** Is Premium */
+            is_premium: boolean;
+            /** Billable Usage */
+            billable_usage: number;
+            /** Free Trial Limit */
+            free_trial_limit: number;
         };
         /** UserRecord */
         UserRecord: {
@@ -4566,6 +4619,15 @@ export interface operations {
                     "application/json": components["schemas"]["MessageApiResponse"];
                 };
             };
+            /** @description Payment Required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaywallResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -4594,6 +4656,40 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MessageApiResponse"];
                 };
+            };
+        };
+    };
+    web_subscription_checkout_v1_me_subscription_checkout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutLinkResponse"];
+                };
+            };
+            /** @description Already subscribed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Checkout unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
