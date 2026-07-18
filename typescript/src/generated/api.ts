@@ -366,6 +366,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/users/{user_id}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Grant Manual Subscription */
+        post: operations["admin_grant_subscription_v1_admin_users__user_id__subscription_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user_id}/subscription/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Admin Revoke Manual Subscription */
+        post: operations["admin_revoke_subscription_v1_admin_users__user_id__subscription_revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/config": {
         parameters: {
             query?: never;
@@ -1299,6 +1333,42 @@ export interface components {
              */
             ban_hours: number;
         };
+        /** ManualSubscriptionRequest */
+        ManualSubscriptionRequest: {
+            /**
+             * Duration Days
+             * @default 365
+             */
+            duration_days: number;
+        };
+        /** SubscriptionRecord */
+        SubscriptionRecord: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** Provider */
+            provider: string;
+            /** Provider Id */
+            provider_id: string;
+            /** Status */
+            status: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at?: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at?: string;
+        };
         /** Body_transcribe_voice_v1_voice_transcribe_post */
         Body_transcribe_voice_v1_voice_transcribe_post: {
             /** File */
@@ -2109,8 +2179,18 @@ export interface components {
         UserDetailResponse: {
             user: components["schemas"]["UserRecord"];
             settings: components["schemas"]["UserSettings"];
+            /** History */
+            history?: {
+                [key: string]: unknown;
+            }[];
+            /** Is Premium */
+            is_premium?: boolean;
+            /** Billable Usage */
+            billable_usage?: number;
+            /** Subscriptions */
+            subscriptions?: components["schemas"]["SubscriptionRecord"][];
             /** Total Messages */
-            total_messages: number;
+            total_messages?: number;
             /** Recent Turns */
             recent_turns?: {
                 [key: string]: unknown;
@@ -2979,6 +3059,82 @@ export interface operations {
                         [key: string]: string;
                     };
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_grant_subscription_v1_admin_users__user_id__subscription_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ManualSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description Subscription granted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_revoke_subscription_v1_admin_users__user_id__subscription_revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Manual subscription revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

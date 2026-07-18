@@ -134,9 +134,14 @@ const rest: AdminDataClient = {
       },
       total_messages: 3,
       recent_turns: [],
+      is_premium: false,
+      billable_usage: 4,
+      subscriptions: [],
     }),
   banUser: () => Promise.resolve(),
   unbanUser: () => Promise.resolve(),
+  grantManualSubscription: () => Promise.resolve(),
+  revokeManualSubscription: () => Promise.resolve(),
   getRuntime: () =>
     Promise.resolve({
       bot_private: false,
@@ -389,6 +394,9 @@ describe("admin foundation", () => {
   it("forwards state-changing forms and preserves redirects", async () => {
     const putFeatureFlag = vi.fn<AdminDataClient["putFeatureFlag"]>().mockResolvedValue({});
     const banUser = vi.fn<AdminDataClient["banUser"]>().mockResolvedValue();
+    const grantManualSubscription = vi
+      .fn<AdminDataClient["grantManualSubscription"]>()
+      .mockResolvedValue();
     const processSttReport = vi.fn<AdminDataClient["processSttReport"]>().mockResolvedValue();
     const triggerPhraseOfTheDay = vi
       .fn<AdminDataClient["triggerPhraseOfTheDay"]>()
@@ -397,6 +405,7 @@ describe("admin foundation", () => {
       ...rest,
       putFeatureFlag,
       banUser,
+      grantManualSubscription,
       processSttReport,
       triggerPhraseOfTheDay,
     });
@@ -416,10 +425,12 @@ describe("admin foundation", () => {
       rollout_percentage: "25",
     });
     const ban = await post("/users/42/ban", { ban_type: "temporary", ban_hours: "12" });
+    const premium = await post("/users/42/subscription", { duration_days: "30" });
     const report = await post("/reports/9/process", {});
     const phrase = await post("/phrases/trigger", {});
     expect(feature.headers.location).toBe("/features");
     expect(ban.headers.location).toBe("/users/42");
+    expect(premium.headers.location).toBe("/users/42");
     expect(report.headers.location).toBe("/reports");
     expect(phrase.headers.location).toBe("/phrases");
     expect(putFeatureFlag).toHaveBeenCalledWith(
@@ -427,6 +438,7 @@ describe("admin foundation", () => {
       expect.objectContaining({ enabled: true, rollout_percentage: 25 }),
     );
     expect(banUser).toHaveBeenCalledWith(42, "temporary", 12);
+    expect(grantManualSubscription).toHaveBeenCalledWith(42, 30);
     expect(processSttReport).toHaveBeenCalledWith(9);
     expect(triggerPhraseOfTheDay).toHaveBeenCalledOnce();
     await app.close();

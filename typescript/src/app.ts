@@ -470,6 +470,29 @@ export function createApp(
     return reply.redirect(`/users/${userId}`, 303);
   });
 
+  app.post("/users/:userId/subscription", async (request, reply) => {
+    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
+    const { userId } = z.object({ userId: z.coerce.number().int() }).parse(request.params);
+    const body = z
+      .object({
+        csrf_token: z.string(),
+        duration_days: z.coerce.number().int().min(1).max(3650).default(365),
+      })
+      .parse(request.body);
+    validateCsrf(sessionString(request.session.get("csrfToken")), body.csrf_token);
+    await rest.grantManualSubscription(userId, body.duration_days);
+    return reply.redirect(`/users/${userId}`, 303);
+  });
+
+  app.post("/users/:userId/subscription/revoke", async (request, reply) => {
+    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
+    const { userId } = z.object({ userId: z.coerce.number().int() }).parse(request.params);
+    const { csrf_token } = z.object({ csrf_token: z.string() }).parse(request.body);
+    validateCsrf(sessionString(request.session.get("csrfToken")), csrf_token);
+    await rest.revokeManualSubscription(userId);
+    return reply.redirect(`/users/${userId}`, 303);
+  });
+
   app.get("/settings", async (request, reply) => {
     if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
     const { saved } = z.object({ saved: z.string().optional() }).parse(request.query);

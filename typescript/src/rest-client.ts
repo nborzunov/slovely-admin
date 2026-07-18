@@ -40,6 +40,8 @@ export const ADMIN_CONTRACT_PATHS = [
   "/v1/admin/users/{user_id}",
   "/v1/admin/users/{user_id}/ban",
   "/v1/admin/users/{user_id}/unban",
+  "/v1/admin/users/{user_id}/subscription",
+  "/v1/admin/users/{user_id}/subscription/revoke",
   "/v1/config",
   "/v1/config/metadata",
   "/v1/admin/integration-errors",
@@ -91,6 +93,8 @@ export interface AdminDataClient {
   getUserDetail(userId: number): Promise<UserDetailResponse | undefined>;
   banUser(userId: number, banType: string, banHours: number): Promise<void>;
   unbanUser(userId: number): Promise<void>;
+  grantManualSubscription(userId: number, durationDays: number): Promise<void>;
+  revokeManualSubscription(userId: number): Promise<void>;
   getRuntime(): Promise<RuntimeConfigResponse>;
   getConfig(): Promise<Record<string, string>>;
   getConfigMetadata(): Promise<Record<string, unknown>[]>;
@@ -307,6 +311,16 @@ export class AdminRestClient {
 
   async unbanUser(userId: number): Promise<void> {
     await this.post(`/v1/admin/users/${userId}/unban`);
+  }
+
+  async grantManualSubscription(userId: number, durationDays: number): Promise<void> {
+    await this.post(`/v1/admin/users/${userId}/subscription`, {
+      duration_days: durationDays,
+    });
+  }
+
+  async revokeManualSubscription(userId: number): Promise<void> {
+    await this.post(`/v1/admin/users/${userId}/subscription/revoke`);
   }
 
   getConfig(): Promise<Record<string, string>> {

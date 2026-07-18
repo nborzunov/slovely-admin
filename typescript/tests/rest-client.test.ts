@@ -20,7 +20,7 @@ describe("AdminRestClient", () => {
   });
 
   it("keeps every admin client route represented by the generated OpenAPI contract", () => {
-    expect(ADMIN_CONTRACT_PATHS).toHaveLength(32);
+    expect(ADMIN_CONTRACT_PATHS).toHaveLength(34);
     expect(new Set(ADMIN_CONTRACT_PATHS).size).toBe(ADMIN_CONTRACT_PATHS.length);
   });
 
@@ -97,6 +97,25 @@ describe("AdminRestClient", () => {
       "http://rest:8080/v1/admin/users/42/ban",
       "POST",
       JSON.stringify({ ban_type: "temporary", ban_hours: 24 }),
+    ]);
+  });
+
+  it("grants manual subscriptions through the admin API", async () => {
+    const calls: Array<[string, string, string | undefined]> = [];
+    const request = vi.fn<typeof fetch>().mockImplementation((url, init) => {
+      calls.push([
+        typeof url === "string" ? url : url instanceof URL ? url.href : url.url,
+        init?.method ?? "GET",
+        init?.body as string | undefined,
+      ]);
+      return Promise.resolve(new Response(undefined, { status: 204 }));
+    });
+    const client = new AdminRestClient("http://rest:8080", "token", request);
+    await client.grantManualSubscription(42, 30);
+    expect(calls.at(-1)).toEqual([
+      "http://rest:8080/v1/admin/users/42/subscription",
+      "POST",
+      JSON.stringify({ duration_days: 30 }),
     ]);
   });
 
