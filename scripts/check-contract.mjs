@@ -3,10 +3,10 @@ import { readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const output = join(tmpdir(), `chatty-admin-openapi-${process.pid}.ts`);
+const output = join(tmpdir(), `slovely-admin-openapi-${process.pid}.ts`);
 try {
   execFileSync("node_modules/.bin/openapi-typescript", [
-    "../chatty-spec/api/openapi.yaml",
+    "../slovely-spec/api/openapi.yaml",
     "-o",
     output,
   ], { stdio: "inherit" });

@@ -1,5 +1,5 @@
 <div class="card">
-  <h1>Chatty Admin</h1>
+  <h1>Slovely Admin</h1>
   <% if (it.error) { %><p class="error" role="alert"><%= it.error %></p><% } %>
   <form method="post" action="/login">
     <input type="hidden" name="csrf_token" value="<%= it.csrfToken %>">

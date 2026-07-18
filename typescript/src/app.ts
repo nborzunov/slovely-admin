@@ -32,7 +32,7 @@ function sessionString(value: unknown): string | undefined {
 
 export function createApp(
   config: AdminConfig,
-  rest: AdminDataClient = new AdminRestClient(config.chattyRestUrl, config.chattyRestApiToken),
+  rest: AdminDataClient = new AdminRestClient(config.slovelyRestUrl, config.slovelyRestApiToken),
 ): FastifyInstance {
   const app = Fastify({ logger: true });
   app.setErrorHandler((error, _request, reply) => {
@@ -56,11 +56,11 @@ export function createApp(
       secure: config.adminSessionHttpsOnly,
     },
   });
-  app.get("/health", () => ({ status: "ok", service: "chatty-admin" }));
+  app.get("/health", () => ({ status: "ok", service: "slovely-admin" }));
   app.get("/ready", () => ({
     status: "ready",
-    service: "chatty-admin",
-    restUrl: config.chattyRestUrl,
+    service: "slovely-admin",
+    restUrl: config.slovelyRestUrl,
   }));
 
   app.get("/login", (request, reply) => {
@@ -68,7 +68,7 @@ export function createApp(
     const csrfToken = sessionString(request.session.get("csrfToken")) ?? createCsrfToken();
     request.session.set("csrfToken", csrfToken);
     return reply.view("login.eta", {
-      title: "Login — Chatty Admin",
+      title: "Login — Slovely Admin",
       showNav: false,
       csrfToken,
       error: "",
@@ -90,7 +90,7 @@ export function createApp(
       !verifyPassword(body.data.password, passwordHash)
     ) {
       return reply.code(401).view("login.eta", {
-        title: "Login — Chatty Admin",
+        title: "Login — Slovely Admin",
         showNav: false,
         csrfToken: sessionString(request.session.get("csrfToken")) ?? createCsrfToken(),
         error: "Invalid username or password",
@@ -115,7 +115,7 @@ export function createApp(
   app.get("/", async (request, reply) => {
     if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
     return reply.view("dashboard.eta", {
-      ...pageContext(request, "Dashboard — Chatty Admin"),
+      ...pageContext(request, "Dashboard — Slovely Admin"),
       dashboard: await rest.getDashboard(),
     });
   });
@@ -131,7 +131,7 @@ export function createApp(
       rest.listAnalyticsEvents({ days, page: 1, limit: 10, eventName: "message.sent" }),
     ]);
     return reply.view("analytics.eta", {
-      ...pageContext(request, "Analytics — Chatty Admin"),
+      ...pageContext(request, "Analytics — Slovely Admin"),
       days,
       dashboard,
       events: events.events,
@@ -148,7 +148,7 @@ export function createApp(
       .object({ days: z.coerce.number().int().min(1).max(365).default(30) })
       .parse(request.query);
     return reply.view("costs.eta", {
-      ...pageContext(request, "Costs — Chatty Admin"),
+      ...pageContext(request, "Costs — Slovely Admin"),
       days: query.days,
       report: await rest.getCosts(query.days),
     });
@@ -180,7 +180,7 @@ export function createApp(
       ...(query.source_service ? { sourceService: query.source_service } : {}),
     });
     return reply.view("events.eta", {
-      ...pageContext(request, "Events — Chatty Admin"),
+      ...pageContext(request, "Events — Slovely Admin"),
       query,
       events: data.events,
       total: data.total,
@@ -205,7 +205,7 @@ export function createApp(
         : Promise.resolve({ entries: [], total: 0 }),
     ]);
     return reply.view("features.eta", {
-      ...pageContext(request, "Feature Flags — Chatty Admin"),
+      ...pageContext(request, "Feature Flags — Slovely Admin"),
       flags,
       detail,
       overrides,
@@ -297,7 +297,7 @@ export function createApp(
         : Promise.resolve({ entries: [], total: 0 }),
     ]);
     return reply.view("experiments.eta", {
-      ...pageContext(request, "Experiments — Chatty Admin"),
+      ...pageContext(request, "Experiments — Slovely Admin"),
       featureOptions: flags.map((flag) => flag.key),
       experiments,
       variants,
@@ -379,7 +379,7 @@ export function createApp(
       ...(query.action ? { action: query.action } : {}),
     });
     return reply.view("audit.eta", {
-      ...pageContext(request, "Audit Log — Chatty Admin"),
+      ...pageContext(request, "Audit Log — Slovely Admin"),
       query,
       entries: data.entries,
       total: data.total,
@@ -396,7 +396,7 @@ export function createApp(
       rest.listAnalyticsEvents({ days, eventName: "provider.fallback", page: 1, limit: 10 }),
     ]);
     return reply.view("ops-health.eta", {
-      ...pageContext(request, "Operational Health — Chatty Admin"),
+      ...pageContext(request, "Operational Health — Slovely Admin"),
       days,
       errors,
       providerEvents: providerEvents.events,
@@ -427,7 +427,7 @@ export function createApp(
       .parse(request.query);
     const data = await rest.listUsers({ ...query, limit: 50 });
     return reply.view("users.eta", {
-      ...pageContext(request, "Users — Chatty Admin"),
+      ...pageContext(request, "Users — Slovely Admin"),
       query,
       users: data.users,
       total: data.total,
@@ -441,7 +441,7 @@ export function createApp(
     const detail = await rest.getUserDetail(userId);
     if (!detail) return reply.redirect("/users", 303);
     return reply.view("user-detail.eta", {
-      ...pageContext(request, `User ${userId} — Chatty Admin`),
+      ...pageContext(request, `User ${userId} — Slovely Admin`),
       ...detail,
     });
   });
@@ -501,7 +501,7 @@ export function createApp(
       rest.getConfigMetadata(),
     ]);
     return reply.view("settings.eta", {
-      ...pageContext(request, "Settings — Chatty Admin"),
+      ...pageContext(request, "Settings — Slovely Admin"),
       runtime: configValues,
       configValues,
       metadata,
@@ -551,7 +551,7 @@ export function createApp(
       .parse(request.query);
     const data = await rest.listSttReports(query.status || undefined, query.page, 50);
     return reply.view("reports.eta", {
-      ...pageContext(request, "STT Reports — Chatty Admin"),
+      ...pageContext(request, "STT Reports — Slovely Admin"),
       query,
       reports: data.reports,
       total: data.total,
@@ -584,7 +584,7 @@ export function createApp(
       ...(query.step ? { step: query.step } : {}),
     });
     return reply.view("errors.eta", {
-      ...pageContext(request, "Integration Errors — Chatty Admin"),
+      ...pageContext(request, "Integration Errors — Slovely Admin"),
       query,
       ...data,
       pages: Math.max(1, Math.ceil(data.total / 50)),
@@ -617,7 +617,7 @@ export function createApp(
     }));
     const total = typeof runData.total === "number" ? runData.total : 0;
     return reply.view("stt-eval.eta", {
-      ...pageContext(request, "STT Evaluation — Chatty Admin"),
+      ...pageContext(request, "STT Evaluation — Slovely Admin"),
       runs,
       models,
       page,
@@ -649,7 +649,7 @@ export function createApp(
     const { runId } = z.object({ runId: z.coerce.number().int() }).parse(request.params);
     const data = await rest.getSttEvalRun(runId);
     return reply.view("stt-eval-run.eta", {
-      ...pageContext(request, `STT Run ${runId} — Chatty Admin`),
+      ...pageContext(request, `STT Run ${runId} — Slovely Admin`),
       runId,
       models: Array.isArray(data.models) ? data.models : [],
       status: typeof data.status === "string" ? data.status : "completed",
@@ -677,7 +677,7 @@ export function createApp(
       : [];
     const items = sortSttItems(rawItems.map(enrichSttItem), query.sort, query.direction);
     return reply.view("stt-eval-items.eta", {
-      ...pageContext(request, "STT Transcriptions — Chatty Admin"),
+      ...pageContext(request, "STT Transcriptions — Slovely Admin"),
       ...params,
       ...query,
       items,
@@ -698,7 +698,7 @@ export function createApp(
     const params = z.object({ provider: z.string(), model: z.string() }).parse(request.params);
     const data = await rest.getSttModelHistory(params.provider, params.model);
     return reply.view("stt-eval-history.eta", {
-      ...pageContext(request, "STT Evaluation History — Chatty Admin"),
+      ...pageContext(request, "STT Evaluation History — Slovely Admin"),
       ...params,
       history: Array.isArray(data.history) ? data.history : [],
     });
@@ -707,7 +707,7 @@ export function createApp(
   app.get("/phrases", async (request, reply) => {
     if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
     return reply.view("phrases.eta", {
-      ...pageContext(request, "Phrase of the Day — Chatty Admin"),
+      ...pageContext(request, "Phrase of the Day — Slovely Admin"),
       phrases: await rest.getPhrasesOfTheDay(),
     });
   });

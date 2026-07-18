@@ -40,7 +40,7 @@
   <body>
     <% if (it.showNav) { %>
       <header>
-        <strong>Chatty Admin</strong>
+        <strong>Slovely Admin</strong>
         <nav><a href="/">Dashboard</a><a href="/users">Users</a><a href="/analytics">Analytics</a><a href="/costs">Costs</a><a href="/events">Events</a><a href="/features">Flags</a><a href="/experiments">Experiments</a><a href="/reports">Reports</a><a href="/stt-eval">STT Eval</a><a href="/phrases">Phrases</a><a href="/errors">Errors</a><a href="/audit">Audit</a><a href="/ops-health">Health</a><a href="/settings">Settings</a></nav>
         <form method="post" action="/logout" style="margin-left:auto;display:block">
           <input type="hidden" name="csrf_token" value="<%= it.csrfToken %>">

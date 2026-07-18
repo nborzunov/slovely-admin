@@ -9,8 +9,8 @@ const config: AdminConfig = {
   adminPassword: "secret",
   adminSessionSecret: "long-enough-test-secret",
   adminSessionHttpsOnly: false,
-  chattyRestUrl: "http://rest:8080",
-  chattyRestApiToken: "token",
+  slovelyRestUrl: "http://rest:8080",
+  slovelyRestApiToken: "token",
   port: 8000,
 };
 
@@ -273,10 +273,10 @@ describe("admin foundation", () => {
     const app = createApp(config, rest);
     const health = await app.inject({ method: "GET", url: "/health" });
     const ready = await app.inject({ method: "GET", url: "/ready" });
-    expect(health.json()).toEqual({ status: "ok", service: "chatty-admin" });
+    expect(health.json()).toEqual({ status: "ok", service: "slovely-admin" });
     expect(ready.json()).toEqual({
       status: "ready",
-      service: "chatty-admin",
+      service: "slovely-admin",
       restUrl: "http://rest:8080",
     });
     await app.close();

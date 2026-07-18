@@ -174,7 +174,7 @@ export class AdminRestClient {
     });
     const body: unknown = response.status === 204 ? undefined : await response.json();
     if (!response.ok)
-      throw new RestClientError("Chatty REST request failed", response.status, body);
+      throw new RestClientError("Slovely REST request failed", response.status, body);
     return body as T;
   }
 

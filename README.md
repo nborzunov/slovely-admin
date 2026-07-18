@@ -1,6 +1,6 @@
-# chatty-admin
+# slovely-admin
 
-Server-rendered TypeScript/Fastify operator UI for Chatty Slovenian. It calls `chatty-rest` for all data and never connects to PostgreSQL.
+Server-rendered TypeScript/Fastify operator UI for Slovely. It calls `slovely-rest` for all data and never connects to PostgreSQL.
 
 ## Local development
 
@@ -17,6 +17,6 @@ Run the complete verification suite with `npm run check` and verify the generate
 
 The default `Dockerfile` builds the TypeScript service on Node.js 22. The container exposes `PORT` (default `8000`) and provides `/health` and `/ready` checks. Railway uses `railway.toml` and the same Dockerfile.
 
-Required production variables are `ADMIN_USERNAME`, either `ADMIN_PASSWORD_HASH` or `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `CHATTY_REST_URL`, and either `ADMIN_REST_API_TOKEN` or `CHATTY_REST_API_TOKEN`. Railway private hostnames may omit the scheme and port; the service adds `http://` and `:8080`.
+Required production variables are `ADMIN_USERNAME`, either `ADMIN_PASSWORD_HASH` or `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `SLOVELY_REST_URL`, and either `ADMIN_REST_API_TOKEN` or `SLOVELY_REST_API_TOKEN`. Railway private hostnames may omit the scheme and port; the service adds `http://` and `:8080`.
 
 The TypeScript cutover is accepted; Python runtime and rollback-image sources have been removed.
