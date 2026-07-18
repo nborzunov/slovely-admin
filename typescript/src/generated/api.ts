@@ -1470,6 +1470,19 @@ export interface components {
             /** Fluency Tip */
             fluency_tip?: components["schemas"]["FluencyTip"] | null;
         };
+        /** CustomTopicRejectedResponse */
+        CustomTopicRejectedResponse: {
+            /**
+             * Detail
+             * @enum {string}
+             */
+            detail: "custom_topic_rejected" | "custom_topic_empty";
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "unsafe" | "empty";
+        };
         /** FluencyTip */
         FluencyTip: {
             /** Span */
@@ -2105,7 +2118,7 @@ export interface components {
             /** Level */
             level?: string | null;
             /** Topic */
-            topic?: string | null;
+            topic?: ("everyday" | "food" | "shopping" | "housing" | "work" | "health") | null;
             /** Session Topic Text */
             session_topic_text?: string | null;
             /** Pending Action */
@@ -2324,7 +2337,7 @@ export interface components {
              * @default everyday
              * @enum {string}
              */
-            topic: "everyday" | "shopping" | "housing" | "work" | "official" | "health" | "food" | "social" | "studies" | "hobbies";
+            topic: "everyday" | "food" | "shopping" | "housing" | "work" | "health";
             /** Corrections */
             corrections?: ("comprehensive" | "critical") | null;
             /**
@@ -2650,6 +2663,15 @@ export interface operations {
                     "application/json": components["schemas"]["UserSettings"];
                 };
             };
+            /** @description Custom topic rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomTopicRejectedResponse"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -2683,6 +2705,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserSettings"];
+                };
+            };
+            /** @description Custom topic rejected */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomTopicRejectedResponse"];
                 };
             };
             /** @description Validation Error */
