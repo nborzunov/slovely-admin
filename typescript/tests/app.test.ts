@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import { type AdminConfig, loadConfig } from "../src/config.js";
 import type { AdminDataClient } from "../src/rest-client.js";
+import { createFakeAdminDataClient } from "../testing/fake-admin-data-client.js";
 
 const config: AdminConfig = {
   adminUsername: "admin",
@@ -14,233 +15,7 @@ const config: AdminConfig = {
   port: 8000,
 };
 
-const calls: { costs: number[]; events: Parameters<AdminDataClient["listAnalyticsEvents"]>[0][] } =
-  {
-    costs: [],
-    events: [],
-  };
-const rest: AdminDataClient = {
-  getDashboard() {
-    return Promise.resolve({
-      dau: 12,
-      wau: 45,
-      mau: 90,
-      total_users: 120,
-      new_users_7d: 7,
-      messages_today: 33,
-      settings_distributions: {},
-      usage_mix: { text: 20, voice: 13 },
-      retention: [],
-      product_metrics: { completed_practices: 10 },
-      bot_private: false,
-    });
-  },
-  getCosts(days) {
-    calls.costs.push(days);
-    return Promise.resolve({
-      days,
-      period_start: "2026-07-01T00:00:00Z",
-      period_end: "2026-07-16T00:00:00Z",
-      active_users: 12,
-      billable_users: 10,
-      billable_turns: 50,
-      successful_practice_turns: 40,
-      currency_totals: { USD: 4.25 },
-      averages: {},
-      providers: [{ provider: "openrouter", cost: 4.25 }],
-    });
-  },
-  listAnalyticsEvents(filters) {
-    calls.events.push(filters);
-    return Promise.resolve({
-      events: [
-        {
-          event_name: filters.eventName ?? "practice.completed",
-          user_id: filters.userId ?? 42,
-          source_service: filters.sourceService ?? "rest",
-          occurred_at: "2026-07-16T12:00:00Z",
-          metadata: { safe: true },
-        },
-      ],
-      total: filters.eventName === "feature.exposed" ? 10 : 5,
-    });
-  },
-  listFeatureFlags: () =>
-    Promise.resolve([
-      {
-        key: "new-chat",
-        name: "New chat",
-        enabled: true,
-        rollout_percentage: 50,
-        owner: "product",
-      },
-    ]),
-  putFeatureFlag: () => Promise.resolve({}),
-  archiveFeatureFlag: () => Promise.resolve(),
-  listFeatureOverrides: () => Promise.resolve([]),
-  putFeatureOverride: () => Promise.resolve({}),
-  listExperiments: () =>
-    Promise.resolve([
-      {
-        key: "chat-copy",
-        feature_key: "new-chat",
-        status: "running",
-        primary_metric_key: "message.sent",
-      },
-    ]),
-  putExperiment: () => Promise.resolve({}),
-  listExperimentVariants: () => Promise.resolve([]),
-  putExperimentVariant: () => Promise.resolve({}),
-  getExperimentReport: () => Promise.resolve([]),
-  listAuditLog: () => Promise.resolve({ entries: [], total: 0 }),
-  listUsers: () =>
-    Promise.resolve({
-      users: [
-        {
-          id: 42,
-          username: "learner",
-          first_name: "Nika",
-          first_seen_at: "2026-07-01T00:00:00Z",
-          last_seen_at: "2026-07-16T00:00:00Z",
-          last_message_at: "2026-07-16T00:00:00Z",
-          ban_status: "none",
-          is_admin: false,
-        },
-      ],
-      total: 1,
-    }),
-  getUserDetail: () =>
-    Promise.resolve({
-      user: {
-        id: 42,
-        username: "learner",
-        first_name: "Nika",
-        first_seen_at: "2026-07-01T00:00:00Z",
-        last_seen_at: "2026-07-16T00:00:00Z",
-        ban_status: "none",
-        is_admin: false,
-      },
-      settings: {
-        user_id: 42,
-        level: "intermediate",
-        topic: "everyday",
-        corrections_explicit: false,
-        reply_mode: "voice",
-        voice_speed: "normal",
-        ui_lang: "en",
-        explanation_lang: "en",
-        explanations_in_your_language: true,
-        awaiting_topic_change_opener: false,
-      },
-      total_messages: 3,
-      recent_turns: [],
-      is_premium: false,
-      billable_usage: 4,
-      subscriptions: [],
-    }),
-  banUser: () => Promise.resolve(),
-  unbanUser: () => Promise.resolve(),
-  grantManualSubscription: () => Promise.resolve(),
-  revokeManualSubscription: () => Promise.resolve(),
-  getRuntime: () =>
-    Promise.resolve({
-      bot_private: false,
-      maintenance_message: "Maintenance",
-      rate_limit_short_count: 10,
-      rate_limit_short_hours: 1,
-      rate_limit_long_count: 100,
-      rate_limit_long_days: 7,
-      llm_provider: "openrouter",
-      openai_correction_model: "",
-      openai_conversation_model: "",
-      gemini_correction_model: "",
-      gemini_conversation_model: "",
-      correction_temperature: 0.2,
-      conversation_temperature: 0.7,
-      history_limit: 20,
-      stt_provider: "openai",
-      stt_model: "gpt-4o-mini-transcribe",
-      stt_prompt: "Slovenian",
-      tts_provider: "openai",
-      tts_model: "gpt-4o-mini-tts",
-      tts_voice: "alloy",
-      llm_timeout_seconds: 60,
-      stt_timeout_seconds: 60,
-      tts_timeout_seconds: 60,
-      practice_turn_max_budget_ms: 90000,
-      practice_turn_min_fallback_budget_ms: 10000,
-      practice_turn_min_tts_budget_ms: 10000,
-      max_message_chars: 5000,
-      max_voice_bytes: 10000000,
-      max_transcript_chars: 10000,
-      max_reply_audio_bytes: 10000000,
-      admin_telegram_ids: "1,2",
-    }),
-  getConfig: () => Promise.resolve({}),
-  getConfigMetadata: () => Promise.resolve([]),
-  putConfig: () => Promise.resolve(),
-  listIntegrationErrors: () =>
-    Promise.resolve({
-      errors: [],
-      total: 0,
-      step_totals: [],
-      grouped_stats: [],
-      fallback_warnings: [],
-      architecture_health: {},
-    }),
-  listSttReports: () =>
-    Promise.resolve({
-      reports: [
-        {
-          id: 9,
-          user_id: 42,
-          transcript_text: "Napačen prepis",
-          status: "pending",
-          created_at: "2026-07-16T00:00:00Z",
-        },
-      ],
-      total: 1,
-    }),
-  processSttReport: () => Promise.resolve(),
-  listSttEvalRuns: () =>
-    Promise.resolve({ runs: [{ id: 1, status: "completed", total_samples: 2 }], total: 1 }),
-  getLatestSttEval: () => Promise.resolve({ latest_evals: {} }),
-  triggerSttEval: () => Promise.resolve({}),
-  getSttEvalRun: () =>
-    Promise.resolve({
-      models: [{ provider: "openai", model: "whisper-1", total_samples: 2, success_count: 2 }],
-      status: "completed",
-    }),
-  getSttEvalModelItems: () =>
-    Promise.resolve({
-      items: [
-        {
-          id: 1,
-          audio_file: "b.wav",
-          status: "success",
-          transcription: "dober dan",
-          ground_truth: "dober dan",
-          wer: 0,
-          cer: 0,
-          latency_ms: 300,
-        },
-      ],
-    }),
-  retestSttEvalItem: () => Promise.resolve({}),
-  getSttModelHistory: () =>
-    Promise.resolve({ history: [{ run_id: 1, total_samples: 2, success_count: 2 }] }),
-  getPhrasesOfTheDay: () =>
-    Promise.resolve([
-      {
-        date_sent: "2026-07-16",
-        phrase_text: "Dober tek!",
-        useful_count: 8,
-        not_useful_count: 1,
-        telegram_broadcasted: true,
-      },
-    ]),
-  triggerPhraseOfTheDay: () => Promise.resolve({}),
-};
+const rest = createFakeAdminDataClient();
 
 async function authenticatedSession(
   app: ReturnType<typeof createApp>,
@@ -401,14 +176,16 @@ describe("admin foundation", () => {
     const triggerPhraseOfTheDay = vi
       .fn<AdminDataClient["triggerPhraseOfTheDay"]>()
       .mockResolvedValue({});
-    const app = createApp(config, {
-      ...rest,
-      putFeatureFlag,
-      banUser,
-      grantManualSubscription,
-      processSttReport,
-      triggerPhraseOfTheDay,
-    });
+    const app = createApp(
+      config,
+      createFakeAdminDataClient({
+        putFeatureFlag,
+        banUser,
+        grantManualSubscription,
+        processSttReport,
+        triggerPhraseOfTheDay,
+      }),
+    );
     const { cookie, csrfToken } = await authenticatedSession(app);
     const post = (url: string, values: Record<string, string>) =>
       app.inject({
@@ -445,8 +222,8 @@ describe("admin foundation", () => {
   });
 
   it("renders analytics, costs, and filtered events from the REST client", async () => {
-    calls.costs.length = 0;
-    calls.events.length = 0;
+    rest.calls.costs.length = 0;
+    rest.calls.events.length = 0;
     const app = createApp(config, rest);
     const cookie = await authenticatedCookie(app);
 
@@ -472,8 +249,8 @@ describe("admin foundation", () => {
     expect(costs.body).toContain("4.25");
     expect(events.statusCode).toBe(200);
     expect(events.body).toContain("practice.completed");
-    expect(calls.costs).toEqual([14]);
-    expect(calls.events).toContainEqual({
+    expect(rest.calls.costs).toEqual([14]);
+    expect(rest.calls.events).toContainEqual({
       days: 10,
       page: 2,
       limit: 50,
