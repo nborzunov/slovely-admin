@@ -406,7 +406,7 @@ export class AdminRestClient {
   }
 
   triggerPhraseOfTheDay(): Promise<unknown> {
-    return this.post("/v1/admin/phrase-of-the-day/trigger");
+    return this.post("/v1/admin/phrase-of-the-day/trigger?force=true");
   }
 
   get<T>(path: string): Promise<T> {

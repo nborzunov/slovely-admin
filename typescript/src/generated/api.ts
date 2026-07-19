@@ -1023,7 +1023,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Trigger Phrase Of The Day */
+        /** Trigger Daily Phrase delivery */
         post: operations["trigger_phrase_of_the_day_v1_admin_phrase_of_the_day_trigger_post"];
         delete?: never;
         options?: never;
@@ -1038,7 +1038,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Pending Broadcast */
+        /** Get Pending Daily Phrase Deliveries */
         get: operations["get_pending_broadcast_v1_admin_phrase_of_the_day_pending_broadcast_get"];
         put?: never;
         post?: never;
@@ -1057,7 +1057,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark Phrase Broadcasted */
+        /** Mark Daily Phrase Delivered */
         post: operations["mark_phrase_broadcasted_v1_admin_phrase_of_the_day__phrase_id__mark_broadcasted_post"];
         delete?: never;
         options?: never;
@@ -1469,6 +1469,11 @@ export interface components {
             mistakes?: components["schemas"]["Mistake"][];
             /** Fluency Tip */
             fluency_tip?: components["schemas"]["FluencyTip"] | null;
+            /**
+             * Show Repeat Tip
+             * @default false
+             */
+            show_repeat_tip: boolean;
         };
         /** CustomTopicRejectedResponse */
         CustomTopicRejectedResponse: {
@@ -1826,6 +1831,12 @@ export interface components {
         MessageApiResponse: {
             correction?: components["schemas"]["CorrectionResult"] | null;
             /**
+             * Correction Display
+             * @default card
+             * @enum {string}
+             */
+            correction_display: "card" | "none" | "transcription" | "unavailable";
+            /**
              * Reply
              * @default
              */
@@ -1878,16 +1889,56 @@ export interface components {
              * @enum {string}
              */
             severity: "critical" | "minor";
+            /** Pattern */
+            pattern?: string | null;
         };
         /** PhraseFeedbackRequest */
         PhraseFeedbackRequest: {
+            /** User Id */
+            user_id: number;
             /** Phrase Id */
             phrase_id: number;
             /**
              * Action
              * @enum {string}
              */
-            action: "useful" | "not_useful";
+            action: "more_like_this" | "not_for_me";
+        };
+        /** DailyPhraseTriggerResponse */
+        DailyPhraseTriggerResponse: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "outside_window";
+            /** Delivered */
+            delivered: number;
+            /** Local Date */
+            localDate: string;
+        };
+        /** PendingDailyPhraseDelivery */
+        PendingDailyPhraseDelivery: {
+            /** Id */
+            id: number;
+            /** User Id */
+            user_id: number;
+            /** Telegram Id */
+            telegram_id: number;
+            /** Phrase Text */
+            phrase_text: string;
+            /** Translation */
+            translation?: string | null;
+            /** Examples */
+            examples?: string[] | null;
+            /** Ui Lang */
+            ui_lang: string;
+            /** Card Html */
+            card_html: string;
+        };
+        /** PendingDailyPhraseDeliveriesResponse */
+        PendingDailyPhraseDeliveriesResponse: {
+            /** Deliveries */
+            deliveries: components["schemas"]["PendingDailyPhraseDelivery"][];
         };
         /** PhraseOfTheDayListResponse */
         PhraseOfTheDayListResponse: {
@@ -4409,7 +4460,9 @@ export interface operations {
     };
     trigger_phrase_of_the_day_v1_admin_phrase_of_the_day_trigger_post: {
         parameters: {
-            query?: never;
+            query?: {
+                force?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4422,7 +4475,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PhraseOfTheDayResponse"];
+                    "application/json": components["schemas"]["DailyPhraseTriggerResponse"];
                 };
             };
         };
@@ -4442,7 +4495,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PhraseOfTheDayResponse"] | null;
+                    "application/json": components["schemas"]["PendingDailyPhraseDeliveriesResponse"];
                 };
             };
         };
@@ -4459,15 +4512,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
