@@ -102,6 +102,42 @@ describe("admin foundation", () => {
     await app.close();
   });
 
+  it("shows only the slim operator nav after login", async () => {
+    const app = createApp(config, rest);
+    const cookie = await authenticatedCookie(app);
+    const overview = await app.inject({ method: "GET", url: "/", headers: { cookie } });
+    expect(overview.statusCode).toBe(200);
+    const nav = /<nav>([\s\S]*?)<\/nav>/.exec(overview.body)?.[1] ?? "";
+    expect(nav).toContain('href="/">Overview</a>');
+    expect(nav).toContain('href="/users">Users</a>');
+    expect(nav).toContain('href="/reliability">Reliability</a>');
+    expect(nav).toContain('href="/phrases">Phrases</a>');
+    expect(nav).toContain('href="/reports">Reports</a>');
+    expect(nav).toContain('href="/settings">Settings</a>');
+    expect(nav).toContain('href="/stt-eval">STT Eval</a>');
+    expect(nav).toContain('href="/audit">Operator Log</a>');
+    for (const cut of [
+      "Analytics",
+      "Costs",
+      "Events",
+      "Flags",
+      "Experiments",
+      "Errors",
+      ">Audit<",
+      "Health",
+      "ops-health",
+      "/features",
+      "/experiments",
+      "/costs",
+      "/analytics",
+      "/events",
+      "/errors",
+    ]) {
+      expect(nav).not.toContain(cut);
+    }
+    await app.close();
+  });
+
   it("rejects invalid credentials, CSRF tokens, and route input", async () => {
     const app = createApp(config, rest);
     const loginPage = await app.inject({ method: "GET", url: "/login" });
@@ -129,7 +165,7 @@ describe("admin foundation", () => {
     });
     const badQuery = await app.inject({
       method: "GET",
-      url: "/events?days=0",
+      url: "/users?page=0",
       headers: { cookie: session.cookie },
     });
     expect(badCsrf.statusCode).toBe(400);
@@ -141,18 +177,12 @@ describe("admin foundation", () => {
     const app = createApp(config, rest);
     for (const url of [
       "/",
-      "/analytics",
-      "/costs",
-      "/events",
-      "/features",
-      "/experiments",
+      "/reliability",
       "/audit",
-      "/ops-health",
       "/users",
       "/users/42",
       "/settings",
       "/reports",
-      "/errors",
       "/stt-eval",
       "/stt-eval/runs/1",
       "/stt-eval/runs/1/model/openai/whisper-1",
@@ -167,7 +197,6 @@ describe("admin foundation", () => {
   });
 
   it("forwards state-changing forms and preserves redirects", async () => {
-    const putFeatureFlag = vi.fn<AdminDataClient["putFeatureFlag"]>().mockResolvedValue({});
     const banUser = vi.fn<AdminDataClient["banUser"]>().mockResolvedValue();
     const grantManualSubscription = vi
       .fn<AdminDataClient["grantManualSubscription"]>()
@@ -179,7 +208,6 @@ describe("admin foundation", () => {
     const app = createApp(
       config,
       createFakeAdminDataClient({
-        putFeatureFlag,
         banUser,
         grantManualSubscription,
         processSttReport,
@@ -195,25 +223,14 @@ describe("admin foundation", () => {
         payload: new URLSearchParams({ csrf_token: csrfToken, ...values }).toString(),
       });
 
-    const feature = await post("/features", {
-      key: "new/chat",
-      name: "New chat",
-      enabled: "true",
-      rollout_percentage: "25",
-    });
     const ban = await post("/users/42/ban", { ban_type: "temporary", ban_hours: "12" });
     const premium = await post("/users/42/subscription", { duration_days: "30" });
     const report = await post("/reports/9/process", {});
     const phrase = await post("/phrases/trigger", {});
-    expect(feature.headers.location).toBe("/features");
     expect(ban.headers.location).toBe("/users/42");
     expect(premium.headers.location).toBe("/users/42");
     expect(report.headers.location).toBe("/reports");
     expect(phrase.headers.location).toBe("/phrases");
-    expect(putFeatureFlag).toHaveBeenCalledWith(
-      "new/chat",
-      expect.objectContaining({ enabled: true, rollout_percentage: 25 }),
-    );
     expect(banUser).toHaveBeenCalledWith(42, "temporary", 12);
     expect(grantManualSubscription).toHaveBeenCalledWith(42, 30);
     expect(processSttReport).toHaveBeenCalledWith(9);
@@ -221,79 +238,48 @@ describe("admin foundation", () => {
     await app.close();
   });
 
-  it("renders analytics, costs, and filtered events from the REST client", async () => {
-    rest.calls.costs.length = 0;
-    rest.calls.events.length = 0;
+  it("renders Operator Log and Reliability placeholder pages", async () => {
     const app = createApp(config, rest);
     const cookie = await authenticatedCookie(app);
-
-    const analytics = await app.inject({
+    const audit = await app.inject({
       method: "GET",
-      url: "/analytics?days=30",
+      url: "/audit?target_type=feature_flag",
       headers: { cookie },
     });
-    const costs = await app.inject({
+    const reliability = await app.inject({
       method: "GET",
-      url: "/costs?days=14",
+      url: "/reliability",
       headers: { cookie },
     });
-    const events = await app.inject({
-      method: "GET",
-      url: "/events?days=10&event_name=practice.completed&user_id=42&source_service=telegram&page=2",
-      headers: { cookie },
-    });
-
-    expect(analytics.statusCode).toBe(200);
-    expect(analytics.body).toContain("Feature exposures");
-    expect(costs.statusCode).toBe(200);
-    expect(costs.body).toContain("4.25");
-    expect(events.statusCode).toBe(200);
-    expect(events.body).toContain("practice.completed");
-    expect(rest.calls.costs).toEqual([14]);
-    expect(rest.calls.events).toContainEqual({
-      days: 10,
-      page: 2,
-      limit: 50,
-      eventName: "practice.completed",
-      userId: 42,
-      sourceService: "telegram",
-    });
+    expect(audit.statusCode).toBe(200);
+    expect(audit.body).toContain("Operator Log");
+    expect(audit.body).not.toContain("Audit Log");
+    expect(reliability.statusCode).toBe(200);
+    expect(reliability.body).toContain("Reliability");
     await app.close();
   });
 
-  it("protects all analytics pages", async () => {
-    const app = createApp(config, rest);
-    for (const url of ["/analytics", "/costs", "/events"]) {
-      const response = await app.inject({ method: "GET", url });
-      expect(response.statusCode).toBe(302);
-      expect(response.headers.location).toBe("/login");
-    }
-    await app.close();
-  });
-
-  it("renders feature, experiment, and audit administration", async () => {
+  it("renders Overview without empty stub blobs", async () => {
     const app = createApp(config, rest);
     const cookie = await authenticatedCookie(app);
-    for (const [url, heading] of [
-      ["/features?detail=new-chat", "Feature Flags"],
-      ["/experiments?report=chat-copy&days=14", "Experiments"],
-      ["/audit?target_type=feature_flag", "Audit Log"],
-    ]) {
-      const response = await app.inject({ method: "GET", url, headers: { cookie } });
-      expect(response.statusCode).toBe(200);
-      expect(response.body).toContain(heading);
-    }
+    const overview = await app.inject({ method: "GET", url: "/", headers: { cookie } });
+    expect(overview.statusCode).toBe(200);
+    expect(overview.body).toContain("<h1>Overview</h1>");
+    expect(overview.body).not.toContain("settings_distributions");
+    expect(overview.body).not.toContain("architecture_health");
+    expect(overview.body).not.toContain('"providers"');
+    expect(overview.body).not.toContain("Settings distribution");
+    expect(overview.body).not.toContain("Cost providers");
     await app.close();
   });
 
-  it("renders users, user details, settings, and operational health", async () => {
+  it("renders users, user details, and settings", async () => {
     const app = createApp(config, rest);
     const cookie = await authenticatedCookie(app);
     for (const [url, heading] of [
       ["/users?search=learner", "Users"],
       ["/users/42", "User 42"],
       ["/settings", "Runtime settings"],
-      ["/ops-health?days=30", "Operational Health"],
     ]) {
       const response = await app.inject({ method: "GET", url, headers: { cookie } });
       expect(response.statusCode).toBe(200);
@@ -302,7 +288,7 @@ describe("admin foundation", () => {
     await app.close();
   });
 
-  it("renders filtered STT reports and integration errors", async () => {
+  it("renders filtered STT reports", async () => {
     const app = createApp(config, rest);
     const cookie = await authenticatedCookie(app);
     const reports = await app.inject({
@@ -310,15 +296,8 @@ describe("admin foundation", () => {
       url: "/reports?status=pending",
       headers: { cookie },
     });
-    const errors = await app.inject({
-      method: "GET",
-      url: "/errors?days=7&step=stt",
-      headers: { cookie },
-    });
     expect(reports.statusCode).toBe(200);
     expect(reports.body).toContain("Napačen prepis");
-    expect(errors.statusCode).toBe(200);
-    expect(errors.body).toContain("Integration errors");
     await app.close();
   });
 

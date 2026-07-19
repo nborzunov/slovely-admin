@@ -1,24 +1,9 @@
-import type { AdminDataClient, AnalyticsFilters } from "../src/rest-client.js";
-
-export type FakeAdminDataClientCalls = {
-  costs: number[];
-  events: AnalyticsFilters[];
-};
-
-export type FakeAdminDataClient = AdminDataClient & {
-  calls: FakeAdminDataClientCalls;
-};
+import type { AdminDataClient } from "../src/rest-client.js";
 
 export function createFakeAdminDataClient(
   overrides: Partial<AdminDataClient> = {},
-): FakeAdminDataClient {
-  const calls: FakeAdminDataClientCalls = {
-    costs: [],
-    events: [],
-  };
-
-  const client: FakeAdminDataClient = {
-    calls,
+): AdminDataClient {
+  const client: AdminDataClient = {
     getDashboard() {
       return Promise.resolve({
         dau: 12,
@@ -34,63 +19,6 @@ export function createFakeAdminDataClient(
         bot_private: false,
       });
     },
-    getCosts(days) {
-      calls.costs.push(days);
-      return Promise.resolve({
-        days,
-        period_start: "2026-07-01T00:00:00Z",
-        period_end: "2026-07-16T00:00:00Z",
-        active_users: 12,
-        billable_users: 10,
-        billable_turns: 50,
-        successful_practice_turns: 40,
-        currency_totals: { USD: 4.25 },
-        averages: {},
-        providers: [{ provider: "openrouter", cost: 4.25 }],
-      });
-    },
-    listAnalyticsEvents(filters) {
-      calls.events.push(filters);
-      return Promise.resolve({
-        events: [
-          {
-            event_name: filters.eventName ?? "practice.completed",
-            user_id: filters.userId ?? 42,
-            source_service: filters.sourceService ?? "rest",
-            occurred_at: "2026-07-16T12:00:00Z",
-            metadata: { safe: true },
-          },
-        ],
-        total: filters.eventName === "feature.exposed" ? 10 : 5,
-      });
-    },
-    listFeatureFlags: () =>
-      Promise.resolve([
-        {
-          key: "new-chat",
-          name: "New chat",
-          enabled: true,
-          rollout_percentage: 50,
-          owner: "product",
-        },
-      ]),
-    putFeatureFlag: () => Promise.resolve({}),
-    archiveFeatureFlag: () => Promise.resolve(),
-    listFeatureOverrides: () => Promise.resolve([]),
-    putFeatureOverride: () => Promise.resolve({}),
-    listExperiments: () =>
-      Promise.resolve([
-        {
-          key: "chat-copy",
-          feature_key: "new-chat",
-          status: "running",
-          primary_metric_key: "message.sent",
-        },
-      ]),
-    putExperiment: () => Promise.resolve({}),
-    listExperimentVariants: () => Promise.resolve([]),
-    putExperimentVariant: () => Promise.resolve({}),
-    getExperimentReport: () => Promise.resolve([]),
     listAuditLog: () => Promise.resolve({ entries: [], total: 0 }),
     listUsers: () =>
       Promise.resolve({
@@ -178,15 +106,6 @@ export function createFakeAdminDataClient(
     getConfig: () => Promise.resolve({}),
     getConfigMetadata: () => Promise.resolve([]),
     putConfig: () => Promise.resolve(),
-    listIntegrationErrors: () =>
-      Promise.resolve({
-        errors: [],
-        total: 0,
-        step_totals: [],
-        grouped_stats: [],
-        fallback_warnings: [],
-        architecture_health: {},
-      }),
     listSttReports: () =>
       Promise.resolve({
         reports: [

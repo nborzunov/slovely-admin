@@ -1,4 +1,4 @@
-<h1>Dashboard</h1>
+<h1>Overview</h1>
 <% if (it.dashboard.bot_private) { %><p class="error"><strong>Private mode is ON</strong></p><% } %>
 <div class="grid">
   <% for (const [label, value] of [["DAU",it.dashboard.dau],["WAU",it.dashboard.wau],["MAU",it.dashboard.mau],["Total users",it.dashboard.total_users],["New users (7d)",it.dashboard.new_users_7d],["Messages today",it.dashboard.messages_today]]) { %>

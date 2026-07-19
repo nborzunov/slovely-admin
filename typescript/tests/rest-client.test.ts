@@ -20,8 +20,13 @@ describe("AdminRestClient", () => {
   });
 
   it("keeps every admin client route represented by the generated OpenAPI contract", () => {
-    expect(ADMIN_CONTRACT_PATHS).toHaveLength(34);
+    expect(ADMIN_CONTRACT_PATHS).toHaveLength(22);
     expect(new Set(ADMIN_CONTRACT_PATHS).size).toBe(ADMIN_CONTRACT_PATHS.length);
+    expect(ADMIN_CONTRACT_PATHS).not.toContain("/v1/admin/costs");
+    expect(ADMIN_CONTRACT_PATHS).not.toContain("/v1/admin/analytics/events");
+    expect(ADMIN_CONTRACT_PATHS).not.toContain("/v1/admin/feature-flags");
+    expect(ADMIN_CONTRACT_PATHS).not.toContain("/v1/admin/experiments");
+    expect(ADMIN_CONTRACT_PATHS).not.toContain("/v1/admin/integration-errors");
   });
 
   it("encodes query, path, and mutation contracts", async () => {
@@ -29,23 +34,15 @@ describe("AdminRestClient", () => {
       const inputUrl =
         typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
       const url = new URL(inputUrl);
-      const payload = url.pathname.endsWith("/feature-flags")
-        ? { flags: [] }
-        : url.pathname.endsWith("/overrides")
-          ? { overrides: [] }
-          : url.pathname.endsWith("/experiments")
-            ? { experiments: [] }
-            : url.pathname.endsWith("/variants")
-              ? { variants: [] }
-              : url.pathname.endsWith("/report")
-                ? { variants: [] }
-                : url.pathname.endsWith("/metadata")
-                  ? { items: [] }
-                  : url.pathname.endsWith("/stt-reports")
-                    ? { reports: [], total: 0 }
-                    : url.pathname.endsWith("/phrase-of-the-day")
-                      ? { phrases: [] }
-                      : {};
+      const payload = url.pathname.endsWith("/metadata")
+        ? { items: [] }
+        : url.pathname.endsWith("/stt-reports")
+          ? { reports: [], total: 0 }
+          : url.pathname.endsWith("/phrase-of-the-day")
+            ? { phrases: [] }
+            : url.pathname.endsWith("/audit-log")
+              ? { entries: [], total: 0 }
+              : {};
       return Promise.resolve(
         new Response(JSON.stringify(payload), {
           status: 200,
@@ -55,27 +52,7 @@ describe("AdminRestClient", () => {
     });
     const client = new AdminRestClient("http://rest:8080", "token", request);
 
-    await client.listAnalyticsEvents({
-      days: 30,
-      page: 2,
-      limit: 50,
-      eventName: "message.sent",
-      userId: 42,
-      featureKey: "new/chat",
-    });
-    await client.putFeatureFlag("new/chat", {
-      name: "New chat",
-      description: "",
-      enabled: true,
-      rollout_percentage: 50,
-      owner: "product",
-      assignment_salt: "default",
-    });
-    await client.listFeatureFlags();
-    await client.listFeatureOverrides("new/chat");
-    await client.listExperiments();
-    await client.listExperimentVariants("copy/test");
-    await client.getExperimentReport("copy/test", 14);
+    await client.listAuditLog({ days: 30, page: 1, limit: 50, targetType: "runtime_config" });
     await client.getConfigMetadata();
     await client.listSttReports("pending", 3, 50);
     await client.getPhrasesOfTheDay();
@@ -86,13 +63,7 @@ describe("AdminRestClient", () => {
       init?.method ?? "GET",
       init?.body,
     ]);
-    expect(calls[0]?.[0]).toContain("event_name=message.sent");
-    expect(calls[0]?.[0]).toContain("feature_key=new%2Fchat");
-    expect(calls[1]).toEqual([
-      "http://rest:8080/v1/admin/feature-flags/new%2Fchat",
-      "PUT",
-      expect.stringContaining('"rollout_percentage":50'),
-    ]);
+    expect(calls[0]?.[0]).toContain("target_type=runtime_config");
     expect(calls.at(-1)).toEqual([
       "http://rest:8080/v1/admin/users/42/ban",
       "POST",

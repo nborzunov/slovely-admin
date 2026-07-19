@@ -1,5 +1,0 @@
-<h1>Costs</h1>
-<form class="toolbar" method="get"><label>Window <input type="number" name="days" min="1" max="365" value="<%= it.days %>"></label><button>Apply</button></form>
-<div class="grid"><div class="card">Active users<div class="stat"><%= it.report.active_users %></div></div><div class="card">Billable users<div class="stat"><%= it.report.billable_users %></div></div><div class="card">Billable turns<div class="stat"><%= it.report.billable_turns %></div></div></div>
-<div class="card"><h2>Currency totals</h2><table><tbody><% for (const [currency, amount] of Object.entries(it.report.currency_totals)) { %><tr><th><%= currency %></th><td><%= Number(amount).toFixed(2) %></td></tr><% } %></tbody></table></div>
-<div class="card"><h2>Providers</h2><pre><%= JSON.stringify(it.report.providers, null, 2) %></pre></div>

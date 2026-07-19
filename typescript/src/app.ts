@@ -115,248 +115,16 @@ export function createApp(
   app.get("/", async (request, reply) => {
     if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
     return reply.view("dashboard.eta", {
-      ...pageContext(request, "Dashboard — Slovely Admin"),
+      ...pageContext(request, "Overview — Slovely Admin"),
       dashboard: await rest.getDashboard(),
     });
   });
 
-  const daysQuery = z.object({ days: z.coerce.number().int().min(1).max(365).default(7) });
-  app.get("/analytics", async (request, reply) => {
+  app.get("/reliability", async (request, reply) => {
     if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const { days } = daysQuery.parse(request.query);
-    const [dashboard, events, exposures, messages] = await Promise.all([
-      rest.getDashboard(),
-      rest.listAnalyticsEvents({ days, page: 1, limit: 10 }),
-      rest.listAnalyticsEvents({ days, page: 1, limit: 10, eventName: "feature.exposed" }),
-      rest.listAnalyticsEvents({ days, page: 1, limit: 10, eventName: "message.sent" }),
-    ]);
-    return reply.view("analytics.eta", {
-      ...pageContext(request, "Analytics — Slovely Admin"),
-      days,
-      dashboard,
-      events: events.events,
-      exposureTotal: exposures.total,
-      funnelRate: exposures.total
-        ? Math.round((messages.total / exposures.total) * 1000) / 1000
-        : 0,
+    return reply.view("reliability.eta", {
+      ...pageContext(request, "Reliability — Slovely Admin"),
     });
-  });
-
-  app.get("/costs", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const query = z
-      .object({ days: z.coerce.number().int().min(1).max(365).default(30) })
-      .parse(request.query);
-    return reply.view("costs.eta", {
-      ...pageContext(request, "Costs — Slovely Admin"),
-      days: query.days,
-      report: await rest.getCosts(query.days),
-    });
-  });
-
-  const eventsQuery = z.object({
-    days: z.coerce.number().int().min(1).max(365).default(7),
-    event_name: z.string().default(""),
-    user_id: z.string().default(""),
-    feature_key: z.string().default(""),
-    experiment_key: z.string().default(""),
-    variant_key: z.string().default(""),
-    source_service: z.string().default(""),
-    page: z.coerce.number().int().min(1).default(1),
-  });
-  app.get("/events", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const query = eventsQuery.parse(request.query);
-    const userId = /^\d+$/.test(query.user_id) ? Number(query.user_id) : undefined;
-    const data = await rest.listAnalyticsEvents({
-      days: query.days,
-      page: query.page,
-      limit: 50,
-      ...(query.event_name ? { eventName: query.event_name } : {}),
-      ...(userId !== undefined ? { userId } : {}),
-      ...(query.feature_key ? { featureKey: query.feature_key } : {}),
-      ...(query.experiment_key ? { experimentKey: query.experiment_key } : {}),
-      ...(query.variant_key ? { variantKey: query.variant_key } : {}),
-      ...(query.source_service ? { sourceService: query.source_service } : {}),
-    });
-    return reply.view("events.eta", {
-      ...pageContext(request, "Events — Slovely Admin"),
-      query,
-      events: data.events,
-      total: data.total,
-      pages: Math.max(1, Math.ceil(data.total / 50)),
-    });
-  });
-
-  app.get("/features", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const { detail } = z.object({ detail: z.string().default("") }).parse(request.query);
-    const [flags, overrides, audit] = await Promise.all([
-      rest.listFeatureFlags(),
-      detail ? rest.listFeatureOverrides(detail) : Promise.resolve([]),
-      detail
-        ? rest.listAuditLog({
-            days: 30,
-            targetType: "feature_flag",
-            targetKey: detail,
-            page: 1,
-            limit: 10,
-          })
-        : Promise.resolve({ entries: [], total: 0 }),
-    ]);
-    return reply.view("features.eta", {
-      ...pageContext(request, "Feature Flags — Slovely Admin"),
-      flags,
-      detail,
-      overrides,
-      auditEntries: audit.entries,
-    });
-  });
-
-  app.post("/features", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const body = z
-      .object({
-        csrf_token: z.string(),
-        key: z.string().trim().min(1),
-        name: z.string().trim().min(1),
-        description: z.string().default(""),
-        enabled: z.enum(["true", "false"]).default("false"),
-        rollout_percentage: z.coerce.number().min(0).max(100).default(0),
-        default_variant_key: z.string().trim().default(""),
-        owner: z.string().trim().default("product"),
-        assignment_salt: z.string().trim().default("default"),
-      })
-      .parse(request.body);
-    validateCsrf(sessionString(request.session.get("csrfToken")), body.csrf_token);
-    await rest.putFeatureFlag(body.key, {
-      name: body.name,
-      description: body.description,
-      enabled: body.enabled === "true",
-      rollout_percentage: body.rollout_percentage,
-      targeting_rules: {},
-      default_variant_key: body.default_variant_key || null,
-      owner: body.owner || "product",
-      assignment_salt: body.assignment_salt || "default",
-    });
-    return reply.redirect("/features", 303);
-  });
-
-  app.post("/features/:featureKey/archive", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const { featureKey } = z.object({ featureKey: z.string().min(1) }).parse(request.params);
-    const { csrf_token } = z.object({ csrf_token: z.string() }).parse(request.body);
-    validateCsrf(sessionString(request.session.get("csrfToken")), csrf_token);
-    await rest.archiveFeatureFlag(featureKey);
-    return reply.redirect("/features", 303);
-  });
-
-  app.post("/features/:featureKey/overrides", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const { featureKey } = z.object({ featureKey: z.string().min(1) }).parse(request.params);
-    const body = z
-      .object({
-        csrf_token: z.string(),
-        user_id: z.coerce.number().int(),
-        enabled: z.enum(["true", "false"]).default("false"),
-        variant_key: z.string().trim().default(""),
-        reason: z.string().default(""),
-      })
-      .parse(request.body);
-    validateCsrf(sessionString(request.session.get("csrfToken")), body.csrf_token);
-    await rest.putFeatureOverride(featureKey, {
-      user_id: body.user_id,
-      enabled: body.enabled === "true",
-      variant_key: body.variant_key || null,
-      reason: body.reason,
-    });
-    return reply.redirect(`/features?detail=${encodeURIComponent(featureKey)}`, 303);
-  });
-
-  app.get("/experiments", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const query = z
-      .object({
-        report: z.string().default(""),
-        days: z.coerce.number().int().min(1).max(365).default(30),
-      })
-      .parse(request.query);
-    const [flags, experiments, variants, reportRows, audit] = await Promise.all([
-      rest.listFeatureFlags(),
-      rest.listExperiments(),
-      query.report ? rest.listExperimentVariants(query.report) : Promise.resolve([]),
-      query.report ? rest.getExperimentReport(query.report, query.days) : Promise.resolve([]),
-      query.report
-        ? rest.listAuditLog({
-            days: 30,
-            targetType: "experiment",
-            targetKey: query.report,
-            page: 1,
-            limit: 10,
-          })
-        : Promise.resolve({ entries: [], total: 0 }),
-    ]);
-    return reply.view("experiments.eta", {
-      ...pageContext(request, "Experiments — Slovely Admin"),
-      featureOptions: flags.map((flag) => flag.key),
-      experiments,
-      variants,
-      reportRows,
-      report: query.report,
-      days: query.days,
-      auditEntries: audit.entries,
-    });
-  });
-
-  app.post("/experiments", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const body = z
-      .object({
-        csrf_token: z.string(),
-        key: z.string().trim().min(1),
-        feature_key: z.string().trim().min(1),
-        name: z.string().trim().min(1),
-        status: z.string().default("draft"),
-        primary_metric_key: z.string().trim().min(1),
-        primary_event_name: z.string().trim().default(""),
-        owner: z.string().trim().default("product"),
-        assignment_salt: z.string().trim().default("default"),
-      })
-      .parse(request.body);
-    validateCsrf(sessionString(request.session.get("csrfToken")), body.csrf_token);
-    await rest.putExperiment(body.key, {
-      feature_key: body.feature_key,
-      name: body.name,
-      primary_metric_key: body.primary_metric_key,
-      description: "",
-      status: body.status,
-      eligibility_rules: {},
-      primary_event_name: body.primary_event_name || null,
-      guardrail_metrics: [],
-      owner: body.owner || "product",
-      assignment_salt: body.assignment_salt || "default",
-    });
-    return reply.redirect("/experiments", 303);
-  });
-
-  app.post("/experiments/:experimentKey/variants", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const { experimentKey } = z.object({ experimentKey: z.string().min(1) }).parse(request.params);
-    const body = z
-      .object({
-        csrf_token: z.string(),
-        variant_key: z.string().trim().min(1),
-        name: z.string().trim().min(1),
-        weight: z.coerce.number().min(0),
-      })
-      .parse(request.body);
-    validateCsrf(sessionString(request.session.get("csrfToken")), body.csrf_token);
-    await rest.putExperimentVariant(experimentKey, body.variant_key, {
-      name: body.name,
-      weight: body.weight,
-      config: {},
-    });
-    return reply.redirect(`/experiments?report=${encodeURIComponent(experimentKey)}`, 303);
   });
 
   app.get("/audit", async (request, reply) => {
@@ -379,29 +147,11 @@ export function createApp(
       ...(query.action ? { action: query.action } : {}),
     });
     return reply.view("audit.eta", {
-      ...pageContext(request, "Audit Log — Slovely Admin"),
+      ...pageContext(request, "Operator Log — Slovely Admin"),
       query,
       entries: data.entries,
       total: data.total,
       pages: Math.max(1, Math.ceil(data.total / 50)),
-    });
-  });
-
-  app.get("/ops-health", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const { days } = daysQuery.parse(request.query);
-    const [errors, providerEvents, fallbackEvents] = await Promise.all([
-      rest.listIntegrationErrors({ days, page: 1, limit: 10 }),
-      rest.listAnalyticsEvents({ days, eventName: "provider.call", page: 1, limit: 10 }),
-      rest.listAnalyticsEvents({ days, eventName: "provider.fallback", page: 1, limit: 10 }),
-    ]);
-    return reply.view("ops-health.eta", {
-      ...pageContext(request, "Operational Health — Slovely Admin"),
-      days,
-      errors,
-      providerEvents: providerEvents.events,
-      fallbackEvents: fallbackEvents.events,
-      fallbackTotal: fallbackEvents.total,
     });
   });
 
@@ -566,29 +316,6 @@ export function createApp(
     validateCsrf(sessionString(request.session.get("csrfToken")), csrf_token);
     await rest.processSttReport(reportId);
     return reply.redirect("/reports", 303);
-  });
-
-  app.get("/errors", async (request, reply) => {
-    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
-    const query = z
-      .object({
-        days: z.coerce.number().int().min(1).max(7).default(7),
-        step: z.string().trim().default(""),
-        page: z.coerce.number().int().min(1).default(1),
-      })
-      .parse(request.query);
-    const data = await rest.listIntegrationErrors({
-      days: query.days,
-      page: query.page,
-      limit: 50,
-      ...(query.step ? { step: query.step } : {}),
-    });
-    return reply.view("errors.eta", {
-      ...pageContext(request, "Integration Errors — Slovely Admin"),
-      query,
-      ...data,
-      pages: Math.max(1, Math.ceil(data.total / 50)),
-    });
   });
 
   app.get("/stt-eval", async (request, reply) => {

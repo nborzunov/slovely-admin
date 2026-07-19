@@ -1,4 +1,0 @@
-<h1>Analytics</h1>
-<form class="toolbar" method="get"><label>Window <select name="days"><% for (const d of [1,7,30,90]) { %><option value="<%= d %>" <% if (it.days === d) { %>selected<% } %>><%= d %>d</option><% } %></select></label><button>Apply</button></form>
-<div class="grid"><div class="card">DAU<div class="stat"><%= it.dashboard.dau %></div></div><div class="card">WAU<div class="stat"><%= it.dashboard.wau %></div></div><div class="card">Feature exposures<div class="stat"><%= it.exposureTotal %></div></div><div class="card">Message funnel<div class="stat"><%= it.funnelRate %></div></div></div>
-<div class="card"><h2>Recent events</h2><table><thead><tr><th>Event</th><th>User</th><th>Time</th></tr></thead><tbody><% for (const event of it.events) { %><tr><td><%= event.event_name ?? "" %></td><td><%= event.user_id ?? "" %></td><td><%= event.occurred_at ?? "" %></td></tr><% } %></tbody></table></div>

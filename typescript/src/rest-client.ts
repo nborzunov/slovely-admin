@@ -2,16 +2,9 @@ import type { components, paths } from "./generated/api.js";
 
 export type RuntimeConfigResponse = components["schemas"]["RuntimeConfigResponse"];
 export type DashboardResponse = components["schemas"]["DashboardResponse"];
-export type CostsResponse = components["schemas"]["CostsResponse"];
-export type AnalyticsEventsResponse = components["schemas"]["AnalyticsEventsResponse"];
-export type FeatureFlagPut = components["schemas"]["FeatureFlagPut"];
-export type FeatureOverridePut = components["schemas"]["FeatureOverridePut"];
-export type ExperimentPut = components["schemas"]["ExperimentPut"];
-export type ExperimentVariantPut = components["schemas"]["ExperimentVariantPut"];
 export type AuditLogResponse = components["schemas"]["AuditLogResponse"];
 export type UserListResponse = components["schemas"]["UserListResponse"];
 export type UserDetailResponse = components["schemas"]["UserDetailResponse"];
-export type IntegrationErrorsResponse = components["schemas"]["IntegrationErrorsResponse"];
 export type SttReportsResponse = components["schemas"]["SttReportsResponse"];
 export type PhraseOfTheDayResponse = components["schemas"]["PhraseOfTheDayResponse"];
 
@@ -24,17 +17,6 @@ export type SttEvalHistoryResponse = { history: Record<string, unknown>[] };
 export const ADMIN_CONTRACT_PATHS = [
   "/v1/admin/runtime",
   "/v1/admin/dashboard",
-  "/v1/admin/costs",
-  "/v1/admin/analytics/events",
-  "/v1/admin/feature-flags",
-  "/v1/admin/feature-flags/{feature_key}",
-  "/v1/admin/feature-flags/{feature_key}/archive",
-  "/v1/admin/feature-flags/{feature_key}/overrides",
-  "/v1/admin/experiments",
-  "/v1/admin/experiments/{experiment_key}",
-  "/v1/admin/experiments/{experiment_key}/variants",
-  "/v1/admin/experiments/{experiment_key}/variants/{variant_key}",
-  "/v1/admin/experiments/{experiment_key}/report",
   "/v1/admin/audit-log",
   "/v1/admin/users",
   "/v1/admin/users/{user_id}",
@@ -44,7 +26,6 @@ export const ADMIN_CONTRACT_PATHS = [
   "/v1/admin/users/{user_id}/subscription/revoke",
   "/v1/config",
   "/v1/config/metadata",
-  "/v1/admin/integration-errors",
   "/v1/admin/stt-reports",
   "/v1/admin/stt-reports/{report_id}/process",
   "/v1/admin/stt-eval/run",
@@ -58,36 +39,8 @@ export const ADMIN_CONTRACT_PATHS = [
   "/v1/admin/phrase-of-the-day/trigger",
 ] as const satisfies readonly (keyof paths)[];
 
-export type AnalyticsFilters = {
-  days: number;
-  page: number;
-  limit: number;
-  eventName?: string;
-  userId?: number;
-  featureKey?: string;
-  experimentKey?: string;
-  variantKey?: string;
-  sourceService?: string;
-};
-
 export interface AdminDataClient {
   getDashboard(): Promise<DashboardResponse>;
-  getCosts(days: number): Promise<CostsResponse>;
-  listAnalyticsEvents(filters: AnalyticsFilters): Promise<AnalyticsEventsResponse>;
-  listFeatureFlags(): Promise<Record<string, unknown>[]>;
-  putFeatureFlag(key: string, value: FeatureFlagPut): Promise<unknown>;
-  archiveFeatureFlag(key: string): Promise<void>;
-  listFeatureOverrides(key: string): Promise<Record<string, unknown>[]>;
-  putFeatureOverride(key: string, value: FeatureOverridePut): Promise<unknown>;
-  listExperiments(): Promise<Record<string, unknown>[]>;
-  putExperiment(key: string, value: ExperimentPut): Promise<unknown>;
-  listExperimentVariants(key: string): Promise<Record<string, unknown>[]>;
-  putExperimentVariant(
-    experimentKey: string,
-    variantKey: string,
-    value: ExperimentVariantPut,
-  ): Promise<unknown>;
-  getExperimentReport(key: string, days: number): Promise<Record<string, unknown>[]>;
   listAuditLog(filters: AuditFilters): Promise<AuditLogResponse>;
   listUsers(filters: UserFilters): Promise<UserListResponse>;
   getUserDetail(userId: number): Promise<UserDetailResponse | undefined>;
@@ -99,7 +52,6 @@ export interface AdminDataClient {
   getConfig(): Promise<Record<string, string>>;
   getConfigMetadata(): Promise<Record<string, unknown>[]>;
   putConfig(values: Record<string, string>): Promise<void>;
-  listIntegrationErrors(filters: IntegrationErrorFilters): Promise<IntegrationErrorsResponse>;
   listSttReports(
     status: string | undefined,
     page: number,
@@ -120,13 +72,6 @@ export interface AdminDataClient {
   getPhrasesOfTheDay(): Promise<PhraseOfTheDayResponse[]>;
   triggerPhraseOfTheDay(): Promise<unknown>;
 }
-
-export type IntegrationErrorFilters = {
-  days: number;
-  page: number;
-  limit: number;
-  step?: string;
-};
 
 export type UserFilters = {
   search: string;
@@ -184,90 +129,6 @@ export class AdminRestClient {
 
   getDashboard(): Promise<DashboardResponse> {
     return this.send<DashboardResponse>("/v1/admin/dashboard");
-  }
-
-  getCosts(days: number): Promise<CostsResponse> {
-    const query = new URLSearchParams({ days: String(days) });
-    return this.send<CostsResponse>(`/v1/admin/costs?${query.toString()}`);
-  }
-
-  listAnalyticsEvents(filters: AnalyticsFilters): Promise<AnalyticsEventsResponse> {
-    const query = new URLSearchParams({
-      days: String(filters.days),
-      page: String(filters.page),
-      limit: String(filters.limit),
-    });
-    const optional = {
-      event_name: filters.eventName,
-      user_id: filters.userId?.toString(),
-      feature_key: filters.featureKey,
-      experiment_key: filters.experimentKey,
-      variant_key: filters.variantKey,
-      source_service: filters.sourceService,
-    };
-    for (const [key, value] of Object.entries(optional)) if (value) query.set(key, value);
-    return this.send<AnalyticsEventsResponse>(`/v1/admin/analytics/events?${query.toString()}`);
-  }
-
-  async listFeatureFlags(): Promise<Record<string, unknown>[]> {
-    const result =
-      await this.send<components["schemas"]["FeatureFlagsResponse"]>("/v1/admin/feature-flags");
-    return result.flags;
-  }
-
-  putFeatureFlag(key: string, value: FeatureFlagPut): Promise<unknown> {
-    return this.put(`/v1/admin/feature-flags/${encodeURIComponent(key)}`, value);
-  }
-
-  async archiveFeatureFlag(key: string): Promise<void> {
-    await this.post(`/v1/admin/feature-flags/${encodeURIComponent(key)}/archive`);
-  }
-
-  async listFeatureOverrides(key: string): Promise<Record<string, unknown>[]> {
-    const result = await this.send<components["schemas"]["FeatureOverridesResponse"]>(
-      `/v1/admin/feature-flags/${encodeURIComponent(key)}/overrides`,
-    );
-    return result.overrides;
-  }
-
-  putFeatureOverride(key: string, value: FeatureOverridePut): Promise<unknown> {
-    return this.put(`/v1/admin/feature-flags/${encodeURIComponent(key)}/overrides`, value);
-  }
-
-  async listExperiments(): Promise<Record<string, unknown>[]> {
-    const result =
-      await this.send<components["schemas"]["ExperimentsResponse"]>("/v1/admin/experiments");
-    return result.experiments;
-  }
-
-  putExperiment(key: string, value: ExperimentPut): Promise<unknown> {
-    return this.put(`/v1/admin/experiments/${encodeURIComponent(key)}`, value);
-  }
-
-  async listExperimentVariants(key: string): Promise<Record<string, unknown>[]> {
-    const result = await this.send<components["schemas"]["ExperimentVariantsResponse"]>(
-      `/v1/admin/experiments/${encodeURIComponent(key)}/variants`,
-    );
-    return result.variants;
-  }
-
-  putExperimentVariant(
-    experimentKey: string,
-    variantKey: string,
-    value: ExperimentVariantPut,
-  ): Promise<unknown> {
-    return this.put(
-      `/v1/admin/experiments/${encodeURIComponent(experimentKey)}/variants/${encodeURIComponent(variantKey)}`,
-      value,
-    );
-  }
-
-  async getExperimentReport(key: string, days: number): Promise<Record<string, unknown>[]> {
-    const query = new URLSearchParams({ days: String(days) });
-    const result = await this.send<components["schemas"]["ExperimentReportResponse"]>(
-      `/v1/admin/experiments/${encodeURIComponent(key)}/report?${query.toString()}`,
-    );
-    return result.variants;
   }
 
   listAuditLog(filters: AuditFilters): Promise<AuditLogResponse> {
@@ -335,16 +196,6 @@ export class AdminRestClient {
 
   async putConfig(values: Record<string, string>): Promise<void> {
     await this.put("/v1/config", { values });
-  }
-
-  listIntegrationErrors(filters: IntegrationErrorFilters): Promise<IntegrationErrorsResponse> {
-    const query = new URLSearchParams({
-      days: String(filters.days),
-      page: String(filters.page),
-      limit: String(filters.limit),
-    });
-    if (filters.step) query.set("step", filters.step);
-    return this.send<IntegrationErrorsResponse>(`/v1/admin/integration-errors?${query.toString()}`);
   }
 
   listSttReports(
