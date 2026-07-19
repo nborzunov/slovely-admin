@@ -9,6 +9,7 @@ import { z } from "zod";
 
 import { createCsrfToken, CsrfError, hashPassword, validateCsrf, verifyPassword } from "./auth.js";
 import type { AdminConfig } from "./config.js";
+import { OPERATOR_NAV_LINKS } from "./operator-nav.js";
 import { AdminRestClient, type AdminDataClient } from "./rest-client.js";
 import { enrichSttItem, sortSttItems } from "./stt-eval.js";
 
@@ -122,12 +123,44 @@ export function createApp(
 
   app.get("/reliability", async (request, reply) => {
     if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
+    const query = z
+      .object({
+        hours: z.coerce.number().int().min(1).max(168).default(24),
+        operation: z.string().default(""),
+        page: z.coerce.number().int().min(1).default(1),
+      })
+      .parse(request.query);
+    const summary = await rest.getReliability(query.hours);
+    const failures = query.operation
+      ? await rest.listReliabilityFailures({
+          operation: query.operation,
+          hours: query.hours,
+          page: query.page,
+          limit: 50,
+        })
+      : { failures: [], total: 0, page: 1, limit: 50, operation: "", window_hours: query.hours };
+    const selectedLabel =
+      summary.operations.find((op) => op.operation === query.operation)?.label ?? query.operation;
     return reply.view("reliability.eta", {
       ...pageContext(request, "Reliability — Slovely Admin"),
+      hours: query.hours,
+      selectedOperation: query.operation,
+      selectedOperationLabel: selectedLabel,
+      operations: summary.operations,
+      failures: failures.failures,
+      failureTotal: failures.total,
+      failurePages: Math.max(1, Math.ceil(failures.total / 50)),
+      failurePage: query.page,
     });
   });
 
   app.get("/audit", async (request, reply) => {
+    if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
+    const query = new URL(request.url, "http://localhost").search;
+    return reply.redirect(`/operator-log${query}`, 303);
+  });
+
+  app.get("/operator-log", async (request, reply) => {
     if (!sessionString(request.session.get("adminUser"))) return reply.redirect("/login");
     const query = z
       .object({
@@ -146,7 +179,7 @@ export function createApp(
       ...(query.target_key ? { targetKey: query.target_key } : {}),
       ...(query.action ? { action: query.action } : {}),
     });
-    return reply.view("audit.eta", {
+    return reply.view("operator-log.eta", {
       ...pageContext(request, "Operator Log — Slovely Admin"),
       query,
       entries: data.entries,
@@ -453,6 +486,7 @@ function pageContext(request: { session: { get(key: string): unknown } }, title:
   return {
     title,
     showNav: true,
+    navLinks: OPERATOR_NAV_LINKS,
     csrfToken: sessionString(request.session.get("csrfToken")) ?? createCsrfToken(),
   };
 }

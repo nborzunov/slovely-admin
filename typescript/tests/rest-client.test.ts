@@ -20,8 +20,10 @@ describe("AdminRestClient", () => {
   });
 
   it("keeps every admin client route represented by the generated OpenAPI contract", () => {
-    expect(ADMIN_CONTRACT_PATHS).toHaveLength(22);
+    expect(ADMIN_CONTRACT_PATHS).toHaveLength(24);
     expect(new Set(ADMIN_CONTRACT_PATHS).size).toBe(ADMIN_CONTRACT_PATHS.length);
+    expect(ADMIN_CONTRACT_PATHS).toContain("/v1/admin/reliability");
+    expect(ADMIN_CONTRACT_PATHS).toContain("/v1/admin/reliability/failures");
     expect(ADMIN_CONTRACT_PATHS).not.toContain("/v1/admin/costs");
     expect(ADMIN_CONTRACT_PATHS).not.toContain("/v1/admin/analytics/events");
     expect(ADMIN_CONTRACT_PATHS).not.toContain("/v1/admin/feature-flags");

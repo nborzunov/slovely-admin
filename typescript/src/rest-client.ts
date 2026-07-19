@@ -2,6 +2,8 @@ import type { components, paths } from "./generated/api.js";
 
 export type RuntimeConfigResponse = components["schemas"]["RuntimeConfigResponse"];
 export type DashboardResponse = components["schemas"]["DashboardResponse"];
+export type ReliabilityResponse = components["schemas"]["ReliabilityResponse"];
+export type ReliabilityFailuresResponse = components["schemas"]["ReliabilityFailuresResponse"];
 export type AuditLogResponse = components["schemas"]["AuditLogResponse"];
 export type UserListResponse = components["schemas"]["UserListResponse"];
 export type UserDetailResponse = components["schemas"]["UserDetailResponse"];
@@ -17,6 +19,8 @@ export type SttEvalHistoryResponse = { history: Record<string, unknown>[] };
 export const ADMIN_CONTRACT_PATHS = [
   "/v1/admin/runtime",
   "/v1/admin/dashboard",
+  "/v1/admin/reliability",
+  "/v1/admin/reliability/failures",
   "/v1/admin/audit-log",
   "/v1/admin/users",
   "/v1/admin/users/{user_id}",
@@ -41,6 +45,13 @@ export const ADMIN_CONTRACT_PATHS = [
 
 export interface AdminDataClient {
   getDashboard(): Promise<DashboardResponse>;
+  getReliability(hours?: number): Promise<ReliabilityResponse>;
+  listReliabilityFailures(filters: {
+    operation: string;
+    hours?: number;
+    page?: number;
+    limit?: number;
+  }): Promise<ReliabilityFailuresResponse>;
   listAuditLog(filters: AuditFilters): Promise<AuditLogResponse>;
   listUsers(filters: UserFilters): Promise<UserListResponse>;
   getUserDetail(userId: number): Promise<UserDetailResponse | undefined>;
@@ -129,6 +140,28 @@ export class AdminRestClient {
 
   getDashboard(): Promise<DashboardResponse> {
     return this.send<DashboardResponse>("/v1/admin/dashboard");
+  }
+
+  getReliability(hours = 24): Promise<ReliabilityResponse> {
+    const query = new URLSearchParams({ hours: String(hours) });
+    return this.send<ReliabilityResponse>(`/v1/admin/reliability?${query.toString()}`);
+  }
+
+  listReliabilityFailures(filters: {
+    operation: string;
+    hours?: number;
+    page?: number;
+    limit?: number;
+  }): Promise<ReliabilityFailuresResponse> {
+    const query = new URLSearchParams({
+      operation: filters.operation,
+      hours: String(filters.hours ?? 24),
+      page: String(filters.page ?? 1),
+      limit: String(filters.limit ?? 50),
+    });
+    return this.send<ReliabilityFailuresResponse>(
+      `/v1/admin/reliability/failures?${query.toString()}`,
+    );
   }
 
   listAuditLog(filters: AuditFilters): Promise<AuditLogResponse> {

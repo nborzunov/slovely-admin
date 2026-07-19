@@ -1,2 +1,15 @@
 <h1>Reliability</h1>
-<p class="muted">Tracked Operation rates and failure drill-down will appear here.</p>
+<form class="toolbar" method="get"><label>Hours <input name="hours" type="number" min="1" max="168" value="<%= it.hours %>"></label><button>Apply</button></form>
+<p class="muted">Window: <%= it.hours %>h</p>
+<div class="card table-scroll"><table><thead><tr><th>Tracked Operation</th><th>Attempts</th><th>Success</th><th>Fail</th><th>Rate</th></tr></thead><tbody><% for (const op of it.operations) { %><tr><td><a href="/reliability?hours=<%= it.hours %>&operation=<%= encodeURIComponent(op.operation) %>"><%= op.label %></a></td><td><%= op.attempts %></td><td><%= op.successes %></td><td><%= op.failures %></td><td><%= op.success_rate === null || op.success_rate === undefined ? "—" : (op.success_rate * 100).toFixed(1) + "%" %></td></tr><% } %></tbody></table></div>
+<% if (it.selectedOperation) { %>
+<div class="card table-scroll" style="margin-top:1rem">
+  <h2>Recent failures: <%= it.selectedOperationLabel %></h2>
+  <% if (it.failures.length) { %>
+  <table><thead><tr><th>Time</th><th>User</th><th>Error</th></tr></thead><tbody><% for (const row of it.failures) { %><tr><td class="nowrap"><%= row.created_at %></td><td><%= row.user_id ?? "—" %></td><td><code><%= row.error_message ?? "" %></code></td></tr><% } %></tbody></table>
+  <p>Page <%= it.failurePage %> of <%= it.failurePages %> · <%= it.failureTotal %> failures</p>
+  <% } else { %>
+  <p class="empty-state">No failures in this window.</p>
+  <% } %>
+</div>
+<% } %>

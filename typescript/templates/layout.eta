@@ -41,7 +41,7 @@
     <% if (it.showNav) { %>
       <header>
         <strong>Slovely Admin</strong>
-        <nav><a href="/">Overview</a><a href="/users">Users</a><a href="/reliability">Reliability</a><a href="/phrases">Phrases</a><a href="/reports">Reports</a><a href="/settings">Settings</a><a href="/stt-eval">STT Eval</a><a href="/audit">Operator Log</a></nav>
+        <nav><% for (const link of it.navLinks) { %><a href="<%= link.href %>"><%= link.label %></a><% } %></nav>
         <form method="post" action="/logout" style="margin-left:auto;display:block">
           <input type="hidden" name="csrf_token" value="<%= it.csrfToken %>">
           <button type="submit">Logout</button>

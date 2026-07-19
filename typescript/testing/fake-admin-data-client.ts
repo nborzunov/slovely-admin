@@ -19,6 +19,99 @@ export function createFakeAdminDataClient(
         bot_private: false,
       });
     },
+    getReliability() {
+      return Promise.resolve({
+        window_hours: 24,
+        operations: [
+          {
+            operation: "stt",
+            label: "STT",
+            attempts: 10,
+            successes: 9,
+            failures: 1,
+            success_rate: 0.9,
+          },
+          {
+            operation: "correction",
+            label: "Correction",
+            attempts: 8,
+            successes: 8,
+            failures: 0,
+            success_rate: 1,
+          },
+          {
+            operation: "conversation",
+            label: "Conversation",
+            attempts: 8,
+            successes: 8,
+            failures: 0,
+            success_rate: 1,
+          },
+          {
+            operation: "tts",
+            label: "TTS",
+            attempts: 5,
+            successes: 4,
+            failures: 1,
+            success_rate: 0.8,
+          },
+          {
+            operation: "how_to_say",
+            label: "How-to-Say",
+            attempts: 0,
+            successes: 0,
+            failures: 0,
+            success_rate: null,
+          },
+          {
+            operation: "opener",
+            label: "Opener",
+            attempts: 0,
+            successes: 0,
+            failures: 0,
+            success_rate: null,
+          },
+          {
+            operation: "daily_phrase_generation",
+            label: "Daily Phrase generation",
+            attempts: 0,
+            successes: 0,
+            failures: 0,
+            success_rate: null,
+          },
+          {
+            operation: "subscription_checkout",
+            label: "Subscription checkout",
+            attempts: 0,
+            successes: 0,
+            failures: 0,
+            success_rate: null,
+          },
+        ],
+      });
+    },
+    listReliabilityFailures(filters) {
+      return Promise.resolve({
+        window_hours: filters.hours ?? 24,
+        operation: filters.operation,
+        failures:
+          filters.operation === "tts"
+            ? [
+                {
+                  id: 1,
+                  user_id: 42,
+                  operation: "tts",
+                  error_message: "TTS unavailable",
+                  details: {},
+                  created_at: "2026-07-20T00:00:00.000Z",
+                },
+              ]
+            : [],
+        total: filters.operation === "tts" ? 1 : 0,
+        page: filters.page ?? 1,
+        limit: filters.limit ?? 50,
+      });
+    },
     listAuditLog: () => Promise.resolve({ entries: [], total: 0 }),
     listUsers: () =>
       Promise.resolve({

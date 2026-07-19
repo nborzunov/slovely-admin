@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { createApp } from "../src/app.js";
 import { type AdminConfig, loadConfig } from "../src/config.js";
+import { OPERATOR_NAV_LINKS } from "../src/operator-nav.js";
 import type { AdminDataClient } from "../src/rest-client.js";
 import { createFakeAdminDataClient } from "../testing/fake-admin-data-client.js";
 
@@ -108,14 +109,10 @@ describe("admin foundation", () => {
     const overview = await app.inject({ method: "GET", url: "/", headers: { cookie } });
     expect(overview.statusCode).toBe(200);
     const nav = /<nav>([\s\S]*?)<\/nav>/.exec(overview.body)?.[1] ?? "";
-    expect(nav).toContain('href="/">Overview</a>');
-    expect(nav).toContain('href="/users">Users</a>');
-    expect(nav).toContain('href="/reliability">Reliability</a>');
-    expect(nav).toContain('href="/phrases">Phrases</a>');
-    expect(nav).toContain('href="/reports">Reports</a>');
-    expect(nav).toContain('href="/settings">Settings</a>');
-    expect(nav).toContain('href="/stt-eval">STT Eval</a>');
-    expect(nav).toContain('href="/audit">Operator Log</a>');
+    for (const link of OPERATOR_NAV_LINKS) {
+      expect(nav).toContain(`href="${link.href}">${link.label}</a>`);
+    }
+    expect(OPERATOR_NAV_LINKS).toHaveLength(8);
     for (const cut of [
       "Analytics",
       "Costs",
@@ -132,6 +129,7 @@ describe("admin foundation", () => {
       "/analytics",
       "/events",
       "/errors",
+      "/audit",
     ]) {
       expect(nav).not.toContain(cut);
     }
@@ -178,7 +176,7 @@ describe("admin foundation", () => {
     for (const url of [
       "/",
       "/reliability",
-      "/audit",
+      "/operator-log",
       "/users",
       "/users/42",
       "/settings",
@@ -238,24 +236,36 @@ describe("admin foundation", () => {
     await app.close();
   });
 
-  it("renders Operator Log and Reliability placeholder pages", async () => {
+  it("renders Operator Log and Reliability pages", async () => {
     const app = createApp(config, rest);
     const cookie = await authenticatedCookie(app);
-    const audit = await app.inject({
+    const operatorLog = await app.inject({
+      method: "GET",
+      url: "/operator-log?target_type=feature_flag",
+      headers: { cookie },
+    });
+    const legacyAudit = await app.inject({
       method: "GET",
       url: "/audit?target_type=feature_flag",
       headers: { cookie },
     });
     const reliability = await app.inject({
       method: "GET",
-      url: "/reliability",
+      url: "/reliability?operation=tts",
       headers: { cookie },
     });
-    expect(audit.statusCode).toBe(200);
-    expect(audit.body).toContain("Operator Log");
-    expect(audit.body).not.toContain("Audit Log");
+    expect(operatorLog.statusCode).toBe(200);
+    expect(operatorLog.body).toContain("Operator Log");
+    expect(operatorLog.body).not.toContain("Audit Log");
+    expect(legacyAudit.statusCode).toBe(303);
+    expect(legacyAudit.headers.location).toBe("/operator-log?target_type=feature_flag");
     expect(reliability.statusCode).toBe(200);
     expect(reliability.body).toContain("Reliability");
+    expect(reliability.body).toContain("STT");
+    expect(reliability.body).toContain("Subscription checkout");
+    expect(reliability.body).toContain("24h");
+    expect(reliability.body).toContain("Recent failures: TTS");
+    expect(reliability.body).toContain("TTS unavailable");
     await app.close();
   });
 
