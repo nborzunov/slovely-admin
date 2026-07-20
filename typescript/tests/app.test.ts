@@ -313,6 +313,30 @@ describe("admin foundation", () => {
     await app.close();
   });
 
+  it("renders Practice Turns and How-to-Say Queries on user detail", async () => {
+    const app = createApp(config, rest);
+    const cookie = await authenticatedCookie(app);
+    const response = await app.inject({
+      method: "GET",
+      url: "/users/42",
+      headers: { cookie },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain("Practice Turns");
+    expect(response.body).toContain("Danes je lepo.");
+    expect(response.body).toContain("Res je. Kam greš?");
+    expect(response.body).toContain("voice");
+    expect(response.body).toContain("Correction:");
+    expect(response.body).toContain("1 mistake");
+    expect(response.body).toContain("Try a follow-up question.");
+    expect(response.body).toContain("How-to-Say Queries");
+    expect(response.body).toContain("how do you say cheers?");
+    expect(response.body).toContain("Na zdravje!");
+    expect(response.body).not.toContain("Recent Chat History");
+    expect(response.body).not.toContain('role":"user"');
+    await app.close();
+  });
+
   it("renders filtered STT reports", async () => {
     const app = createApp(config, rest);
     const cookie = await authenticatedCookie(app);

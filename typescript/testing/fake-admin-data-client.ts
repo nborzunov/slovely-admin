@@ -216,7 +216,27 @@ export function createFakeAdminDataClient(
           awaiting_topic_change_opener: false,
         },
         total_messages: 3,
-        recent_turns: [],
+        practice_turns: [
+          {
+            learner_input: "Danes je lepo.",
+            correction_summary: {
+              corrected: "Danes je lepo.",
+              mistakes: [{ original: "lepo", corrected: "lepo", explanation: "ok" }],
+              fluency_tip: { tip: "Try a follow-up question." },
+            },
+            tutor_reply: "Res je. Kam greš?",
+            voice: true,
+            created_at: "2026-07-20T10:00:00.000Z",
+          },
+        ],
+        how_to_say_queries: [
+          {
+            query: "how do you say cheers?",
+            phrase_text: "Na zdravje!",
+            translation: "Cheers!",
+            created_at: "2026-07-20T10:05:00.000Z",
+          },
+        ],
         is_premium: false,
         billable_usage: 4,
         subscriptions: [],
