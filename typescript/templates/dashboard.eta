@@ -1,9 +1,31 @@
 <h1>Overview</h1>
 <% if (it.dashboard.bot_private) { %><p class="error"><strong>Private mode is ON</strong></p><% } %>
+<p class="muted">Product volume: <%= it.dashboard.window_days %> days · Reliability snapshot: <%= it.dashboard.reliability_window_hours %>h</p>
 <div class="grid">
-  <% for (const [label, value] of [["DAU",it.dashboard.dau],["WAU",it.dashboard.wau],["MAU",it.dashboard.mau],["Total users",it.dashboard.total_users],["New users (7d)",it.dashboard.new_users_7d],["Messages today",it.dashboard.messages_today]]) { %>
+  <% for (const [label, value] of [
+    ["Recently Active Learners", it.dashboard.recently_active_learners],
+    ["Practice Turns", it.dashboard.practice_turns],
+    ["Active Subscriptions", it.dashboard.active_subscriptions],
+    ["New Subscriptions", it.dashboard.new_subscriptions],
+    ["Open failures", it.dashboard.open_failures],
+  ]) { %>
     <div class="card"><div><%= label %></div><div class="stat"><%= value %></div></div>
   <% } %>
 </div>
-<div class="card"><h2>Usage mix</h2><pre><%= JSON.stringify(it.dashboard.usage_mix, null, 2) %></pre></div>
-<div class="card"><h2>Product metrics</h2><pre><%= JSON.stringify(it.dashboard.product_metrics ?? {}, null, 2) %></pre></div>
+<div class="card table-scroll" style="margin-top:1rem">
+  <h2>Tracked Operation rates</h2>
+  <table>
+    <thead><tr><th>Tracked Operation</th><th>Attempts</th><th>Success</th><th>Fail</th><th>Rate</th></tr></thead>
+    <tbody>
+      <% for (const op of it.dashboard.operations) { %>
+      <tr>
+        <td><%= op.label %></td>
+        <td><%= op.attempts %></td>
+        <td><%= op.successes %></td>
+        <td><%= op.failures %></td>
+        <td><%= op.success_rate === null || op.success_rate === undefined ? "—" : (op.success_rate * 100).toFixed(1) + "%" %></td>
+      </tr>
+      <% } %>
+    </tbody>
+  </table>
+</div>

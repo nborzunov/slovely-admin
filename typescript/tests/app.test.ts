@@ -98,8 +98,11 @@ describe("admin foundation", () => {
       headers: { cookie: authenticatedCookie },
     });
     expect(dashboard.statusCode).toBe(200);
-    expect(dashboard.body).toContain("Messages today");
+    expect(dashboard.body).toContain("Practice Turns");
     expect(dashboard.body).toContain("33");
+    expect(dashboard.body).not.toContain("DAU");
+    expect(dashboard.body).not.toContain("WAU");
+    expect(dashboard.body).not.toContain("MAU");
     await app.close();
   });
 
@@ -269,17 +272,29 @@ describe("admin foundation", () => {
     await app.close();
   });
 
-  it("renders Overview without empty stub blobs", async () => {
+  it("renders Overview product pulse without DAU/WAU/MAU or empty stubs", async () => {
     const app = createApp(config, rest);
     const cookie = await authenticatedCookie(app);
     const overview = await app.inject({ method: "GET", url: "/", headers: { cookie } });
     expect(overview.statusCode).toBe(200);
     expect(overview.body).toContain("<h1>Overview</h1>");
+    expect(overview.body).toContain("Recently Active Learners");
+    expect(overview.body).toContain("Practice Turns");
+    expect(overview.body).toContain("Active Subscriptions");
+    expect(overview.body).toContain("New Subscriptions");
+    expect(overview.body).toContain("Open failures");
+    expect(overview.body).toContain("Tracked Operation rates");
+    expect(overview.body).toContain("STT");
+    expect(overview.body).toContain("Product volume: 7 days");
+    expect(overview.body).not.toContain("DAU");
+    expect(overview.body).not.toContain("WAU");
+    expect(overview.body).not.toContain("MAU");
     expect(overview.body).not.toContain("settings_distributions");
     expect(overview.body).not.toContain("architecture_health");
     expect(overview.body).not.toContain('"providers"');
     expect(overview.body).not.toContain("Settings distribution");
     expect(overview.body).not.toContain("Cost providers");
+    expect(overview.body).not.toContain("Usage mix");
     await app.close();
   });
 
