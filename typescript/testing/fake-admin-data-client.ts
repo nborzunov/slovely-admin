@@ -207,7 +207,6 @@ export function createFakeAdminDataClient(
           user_id: 42,
           level: "intermediate",
           topic: "everyday",
-          corrections_explicit: false,
           reply_mode: "voice",
           voice_speed: "normal",
           ui_lang: "en",

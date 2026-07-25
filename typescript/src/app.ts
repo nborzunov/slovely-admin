@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import formbody from "@fastify/formbody";
+import rateLimit from "@fastify/rate-limit";
 import secureSession from "@fastify/secure-session";
 import pointOfView from "@fastify/view";
 import { Eta } from "eta";
@@ -43,6 +44,7 @@ export function createApp(
   });
   const passwordHash = config.adminPasswordHash ?? hashPassword(config.adminPassword ?? "");
   app.register(formbody);
+  app.register(rateLimit, { max: 100, timeWindow: "1 minute" });
   app.register(pointOfView, {
     engine: { eta: new Eta() },
     templates: "typescript/templates",
@@ -76,30 +78,41 @@ export function createApp(
     });
   });
 
-  app.post("/login", (request, reply) => {
-    const body = z
-      .object({ username: z.string(), password: z.string(), csrf_token: z.string() })
-      .safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ detail: "Invalid form" });
-    try {
-      validateCsrf(sessionString(request.session.get("csrfToken")), body.data.csrf_token);
-    } catch {
-      return reply.code(400).send({ detail: "Invalid CSRF token" });
-    }
-    if (
-      body.data.username !== config.adminUsername ||
-      !verifyPassword(body.data.password, passwordHash)
-    ) {
-      return reply.code(401).view("login.eta", {
-        title: "Login — Slovely Admin",
-        showNav: false,
-        csrfToken: sessionString(request.session.get("csrfToken")) ?? createCsrfToken(),
-        error: "Invalid username or password",
-      });
-    }
-    request.session.set("adminUser", body.data.username);
-    return reply.redirect("/");
-  });
+  app.post(
+    "/login",
+    {
+      config: {
+        rateLimit: {
+          max: 10,
+          timeWindow: "1 minute",
+        },
+      },
+    },
+    (request, reply) => {
+      const body = z
+        .object({ username: z.string(), password: z.string(), csrf_token: z.string() })
+        .safeParse(request.body);
+      if (!body.success) return reply.code(400).send({ detail: "Invalid form" });
+      try {
+        validateCsrf(sessionString(request.session.get("csrfToken")), body.data.csrf_token);
+      } catch {
+        return reply.code(400).send({ detail: "Invalid CSRF token" });
+      }
+      if (
+        body.data.username !== config.adminUsername ||
+        !verifyPassword(body.data.password, passwordHash)
+      ) {
+        return reply.code(401).view("login.eta", {
+          title: "Login — Slovely Admin",
+          showNav: false,
+          csrfToken: sessionString(request.session.get("csrfToken")) ?? createCsrfToken(),
+          error: "Invalid username or password",
+        });
+      }
+      request.session.set("adminUser", body.data.username);
+      return reply.redirect("/");
+    },
+  );
 
   app.post("/logout", (request, reply) => {
     const body = z.object({ csrf_token: z.string() }).safeParse(request.body);

@@ -315,23 +315,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/costs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Costs */
-        get: operations["admin_costs_v1_admin_costs_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/admin/users": {
         parameters: {
             query?: never;
@@ -741,23 +724,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/admin/analytics/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Analytics Events */
-        get: operations["admin_analytics_events_v1_admin_analytics_events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/features/{feature_key}/evaluate": {
         parameters: {
             query?: never;
@@ -767,177 +733,6 @@ export interface paths {
         };
         /** Evaluate Feature */
         get: operations["evaluate_feature_v1_features__feature_key__evaluate_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/features/{feature_key}/exposures": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record Feature Exposure */
-        post: operations["record_feature_exposure_v1_features__feature_key__exposures_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/feature-flags": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Feature Flags */
-        get: operations["admin_feature_flags_v1_admin_feature_flags_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/feature-flags/{feature_key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Admin Put Feature Flag */
-        put: operations["admin_put_feature_flag_v1_admin_feature_flags__feature_key__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/feature-flags/{feature_key}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Admin Archive Feature Flag */
-        post: operations["admin_archive_feature_flag_v1_admin_feature_flags__feature_key__archive_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/feature-flags/{feature_key}/overrides": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Feature Overrides */
-        get: operations["admin_feature_overrides_v1_admin_feature_flags__feature_key__overrides_get"];
-        /** Admin Put Feature Override */
-        put: operations["admin_put_feature_override_v1_admin_feature_flags__feature_key__overrides_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/experiments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Experiments */
-        get: operations["admin_experiments_v1_admin_experiments_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/experiments/{experiment_key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Admin Put Experiment */
-        put: operations["admin_put_experiment_v1_admin_experiments__experiment_key__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/experiments/{experiment_key}/variants/{variant_key}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Admin Put Experiment Variant */
-        put: operations["admin_put_experiment_variant_v1_admin_experiments__experiment_key__variants__variant_key__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/experiments/{experiment_key}/variants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Experiment Variants */
-        get: operations["admin_experiment_variants_v1_admin_experiments__experiment_key__variants_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/admin/experiments/{experiment_key}/report": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Admin Experiment Report */
-        get: operations["admin_experiment_report_v1_admin_experiments__experiment_key__report_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1323,24 +1118,8 @@ export interface components {
             event_name: string;
             /** Source Service */
             source_service: string;
-            /** Occurred At */
-            occurred_at?: string | null;
             /** User Id */
             user_id?: number | null;
-            /** Request Id */
-            request_id?: string | null;
-            /** Practice Turn Id */
-            practice_turn_id?: number | null;
-            /** Feature Key */
-            feature_key?: string | null;
-            /** Experiment Key */
-            experiment_key?: string | null;
-            /** Variant Key */
-            variant_key?: string | null;
-            /** Assignment Id */
-            assignment_id?: number | null;
-            /** Integration Error Id */
-            integration_error_id?: number | null;
             /** Metadata */
             metadata?: {
                 [key: string]: unknown;
@@ -1355,15 +1134,6 @@ export interface components {
              * @default ok
              */
             status: string;
-        };
-        /** AnalyticsEventsResponse */
-        AnalyticsEventsResponse: {
-            /** Events */
-            events: {
-                [key: string]: unknown;
-            }[];
-            /** Total */
-            total: number;
         };
         /** AuditLogResponse */
         AuditLogResponse: {
@@ -1533,49 +1303,6 @@ export interface components {
             /** Pattern */
             pattern?: string | null;
         };
-        /** CostsResponse */
-        CostsResponse: {
-            /** Days */
-            days: number;
-            /**
-             * Period Start
-             * Format: date-time
-             */
-            period_start: string;
-            /**
-             * Period End
-             * Format: date-time
-             */
-            period_end: string;
-            /** Active Users */
-            active_users: number;
-            /** Billable Users */
-            billable_users: number;
-            /**
-             * Billable Turns
-             * @default 0
-             */
-            billable_turns: number;
-            /**
-             * Successful Practice Turns
-             * @default 0
-             */
-            successful_practice_turns: number;
-            /** Currency Totals */
-            currency_totals: {
-                [key: string]: number;
-            };
-            /** Averages */
-            averages: {
-                [key: string]: {
-                    [key: string]: number;
-                };
-            };
-            /** Providers */
-            providers: {
-                [key: string]: unknown;
-            }[];
-        };
         /** DashboardResponse */
         DashboardResponse: {
             /** Window Days */
@@ -1597,183 +1324,16 @@ export interface components {
             /** Bot Private */
             bot_private: boolean;
         };
-        /** ExperimentPut */
-        ExperimentPut: {
-            /** Feature Key */
-            feature_key: string;
-            /** Name */
-            name: string;
-            /** Primary Metric Key */
-            primary_metric_key: string;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /**
-             * Status
-             * @default draft
-             */
-            status: string;
-            /** Eligibility Rules */
-            eligibility_rules?: {
-                [key: string]: unknown;
-            };
-            /** Primary Event Name */
-            primary_event_name?: string | null;
-            /** Guardrail Metrics */
-            guardrail_metrics?: unknown[];
-            /**
-             * Owner
-             * @default product
-             */
-            owner: string;
-            /**
-             * Assignment Salt
-             * @default default
-             */
-            assignment_salt: string;
-        };
-        /** ExperimentReportResponse */
-        ExperimentReportResponse: {
-            /** Variants */
-            variants: {
-                [key: string]: unknown;
-            }[];
-        };
-        /** ExperimentVariantPut */
-        ExperimentVariantPut: {
-            /** Name */
-            name: string;
-            /** Weight */
-            weight: number;
-            /** Config */
-            config?: {
-                [key: string]: unknown;
-            };
-        };
-        /** ExperimentVariantsResponse */
-        ExperimentVariantsResponse: {
-            /** Variants */
-            variants: {
-                [key: string]: unknown;
-            }[];
-        };
-        /** ExperimentsResponse */
-        ExperimentsResponse: {
-            /** Experiments */
-            experiments: {
-                [key: string]: unknown;
-            }[];
-        };
         /** FeatureEvaluationResponse */
         FeatureEvaluationResponse: {
             /** Feature Key */
             feature_key: string;
             /** Enabled */
             enabled: boolean;
-            /** Variant Key */
-            variant_key?: string | null;
-            /** Experiment Key */
-            experiment_key?: string | null;
-            /** Assignment Id */
-            assignment_id?: number | null;
-            /** Experiment Assignment Id */
-            experiment_assignment_id?: number | null;
             /** Reason */
             reason: string;
             /** Bucket */
             bucket?: number | null;
-            /** Tracking Context */
-            tracking_context?: {
-                [key: string]: unknown;
-            };
-        };
-        /** FeatureExposureCreate */
-        FeatureExposureCreate: {
-            /** User Id */
-            user_id: number;
-            /** Request Id */
-            request_id?: string | null;
-            /**
-             * Surface
-             * @default bot
-             */
-            surface: string;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            };
-        };
-        /** FeatureExposureResponse */
-        FeatureExposureResponse: {
-            /** Exposure Id */
-            exposure_id: number;
-            decision: components["schemas"]["FeatureEvaluationResponse"];
-        };
-        /** FeatureFlagPut */
-        FeatureFlagPut: {
-            /** Name */
-            name: string;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /**
-             * Enabled
-             * @default false
-             */
-            enabled: boolean;
-            /**
-             * Rollout Percentage
-             * @default 0
-             */
-            rollout_percentage: number;
-            /** Targeting Rules */
-            targeting_rules?: {
-                [key: string]: unknown;
-            };
-            /** Default Variant Key */
-            default_variant_key?: string | null;
-            /**
-             * Owner
-             * @default product
-             */
-            owner: string;
-            /**
-             * Assignment Salt
-             * @default default
-             */
-            assignment_salt: string;
-        };
-        /** FeatureFlagsResponse */
-        FeatureFlagsResponse: {
-            /** Flags */
-            flags: {
-                [key: string]: unknown;
-            }[];
-        };
-        /** FeatureOverridePut */
-        FeatureOverridePut: {
-            /** User Id */
-            user_id: number;
-            /** Enabled */
-            enabled: boolean;
-            /** Variant Key */
-            variant_key?: string | null;
-            /**
-             * Reason
-             * @default
-             */
-            reason: string;
-        };
-        /** FeatureOverridesResponse */
-        FeatureOverridesResponse: {
-            /** Overrides */
-            overrides: {
-                [key: string]: unknown;
-            }[];
         };
         /** GoogleAuthRequest */
         GoogleAuthRequest: {
@@ -2059,8 +1619,6 @@ export interface components {
         ProcessMessageRequest: {
             /** Text */
             text: string;
-            /** Correction Mode */
-            correction_mode: string;
             /**
              * Input Source
              * @default text
@@ -2251,10 +1809,6 @@ export interface components {
             session_topic_text?: string | null;
             /** Pending Action */
             pending_action?: string | null;
-            /** Corrections */
-            corrections?: string | null;
-            /** Corrections Explicit */
-            corrections_explicit?: boolean | null;
             /** Reply Mode */
             reply_mode?: string | null;
             /** Voice Speed */
@@ -2501,13 +2055,6 @@ export interface components {
              * @enum {string}
              */
             topic: "everyday" | "food" | "shopping" | "housing" | "work" | "health";
-            /** Corrections */
-            corrections?: ("comprehensive" | "critical") | null;
-            /**
-             * Corrections Explicit
-             * @default false
-             */
-            corrections_explicit: boolean;
             /**
              * Reply Mode
              * @default voice
@@ -3203,37 +2750,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReliabilityFailuresResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_costs_v1_admin_costs_get: {
-        parameters: {
-            query?: {
-                days?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CostsResponse"];
                 };
             };
             /** @description Validation Error */
@@ -4021,45 +3537,6 @@ export interface operations {
             };
         };
     };
-    admin_analytics_events_v1_admin_analytics_events_get: {
-        parameters: {
-            query?: {
-                days?: number;
-                event_name?: string;
-                user_id?: number | null;
-                feature_key?: string;
-                experiment_key?: string;
-                variant_key?: string;
-                source_service?: string;
-                page?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalyticsEventsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     evaluate_feature_v1_features__feature_key__evaluate_get: {
         parameters: {
             query: {
@@ -4080,369 +3557,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeatureEvaluationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_feature_exposure_v1_features__feature_key__exposures_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feature_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeatureExposureCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FeatureExposureResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_feature_flags_v1_admin_feature_flags_get: {
-        parameters: {
-            query?: {
-                include_archived?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FeatureFlagsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_put_feature_flag_v1_admin_feature_flags__feature_key__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feature_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeatureFlagPut"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_archive_feature_flag_v1_admin_feature_flags__feature_key__archive_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feature_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_feature_overrides_v1_admin_feature_flags__feature_key__overrides_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feature_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FeatureOverridesResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_put_feature_override_v1_admin_feature_flags__feature_key__overrides_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                feature_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FeatureOverridePut"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_experiments_v1_admin_experiments_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentsResponse"];
-                };
-            };
-        };
-    };
-    admin_put_experiment_v1_admin_experiments__experiment_key__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                experiment_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExperimentPut"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_put_experiment_variant_v1_admin_experiments__experiment_key__variants__variant_key__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                experiment_key: string;
-                variant_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExperimentVariantPut"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_experiment_variants_v1_admin_experiments__experiment_key__variants_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                experiment_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentVariantsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    admin_experiment_report_v1_admin_experiments__experiment_key__report_get: {
-        parameters: {
-            query?: {
-                days?: number;
-            };
-            header?: never;
-            path: {
-                experiment_key: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExperimentReportResponse"];
                 };
             };
             /** @description Validation Error */
