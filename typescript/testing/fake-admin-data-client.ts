@@ -264,7 +264,7 @@ export function createFakeAdminDataClient(
         stt_model: "gpt-4o-mini-transcribe",
         stt_prompt: "Slovenian",
         tts_provider: "openai",
-        tts_model: "gpt-4o-mini-tts",
+        tts_model: "openai/gpt-4o-mini-tts",
         tts_voice: "alloy",
         llm_timeout_seconds: 60,
         stt_timeout_seconds: 60,
