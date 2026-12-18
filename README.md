@@ -1,22 +1,43 @@
-# slovely-admin
+# Slovely — Admin
 
-Server-rendered TypeScript/Fastify operator UI for Slovely. It calls `slovely-rest` for all data and never connects to PostgreSQL.
+A server-rendered operator dashboard for Slovely, an AI-powered Slovenian language tutor. It provides a separate interface for platform administration and operational monitoring.
+
+## Architecture
+
+The dashboard uses Fastify, Eta templates and strict TypeScript on Node.js. It communicates with [slovely-rest](https://github.com/nborzunov/slovely-rest) through a typed REST client instead of connecting directly to PostgreSQL. This keeps data ownership and business logic in the backend.
+
+- [typescript/src](typescript/src) — HTTP routes, sessions and REST integration
+- [typescript/templates](typescript/templates) — server-rendered interface
+- [typescript/tests](typescript/tests) — automated tests
+
+**Stack:** Node.js 22, TypeScript, Fastify, Eta, Zod and Vitest.
 
 ## Local development
 
+Requires Node.js 22 or later and a running Slovely REST API.
+
 ```bash
 cp .env.example .env
-# Safe defaults are committed in .env.defaults; keep only secrets and overrides in .env.
 npm ci
 npm run dev
 ```
 
-Run the complete verification suite with `npm run check` and verify the generated REST contract with `npm run contract:check`.
+Review `.env.example` and `.env.defaults` for the required operator authentication, session configuration and REST connection. The default service port is 8000, with `/health` and `/ready` endpoints. A Dockerfile is provided for container deployment.
 
-## Container and deployment
+## Verification
 
-The default `Dockerfile` builds the TypeScript service on Node.js 22. The container exposes `PORT` (default `8000`) and provides `/health` and `/ready` checks. Railway uses `railway.toml` and the same Dockerfile.
+```bash
+npm run check
+```
 
-Required production variables are `ADMIN_USERNAME`, either `ADMIN_PASSWORD_HASH` or `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `SLOVELY_REST_URL`, and either `ADMIN_REST_API_TOKEN` or `SLOVELY_REST_API_TOKEN`. Railway private hostnames may omit the scheme and port; the service adds `http://` and `:8080`.
+The check suite runs formatting, lint, type checking, tests and the production build. The generated contract is checked in; contract regeneration and full drift verification require access to the separately maintained API specification.
 
-The TypeScript cutover is accepted; Python runtime and rollback-image sources have been removed.
+## Related repositories
+
+- [slovely-web](https://github.com/nborzunov/slovely-web) — learner-facing web app
+- [slovely-rest](https://github.com/nborzunov/slovely-rest) — backend API
+- [slovely-telegram](https://github.com/nborzunov/slovely-telegram) — Telegram client
+
+## License
+
+[MIT](LICENSE)
